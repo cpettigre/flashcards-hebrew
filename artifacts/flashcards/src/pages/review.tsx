@@ -141,9 +141,9 @@ export function Review() {
               <p className="absolute top-6 left-6 text-sm font-medium text-muted-foreground uppercase tracking-widest">
                 Front
               </p>
-              <div 
+              <div
                 dir={isRtl ? "rtl" : "ltr"}
-                className={`text-4xl md:text-6xl text-foreground text-center leading-tight ${isRtl ? 'font-serif' : ''}`}
+                className={`text-4xl md:text-6xl text-foreground leading-tight ${isRtl ? 'font-serif text-right' : 'text-left'}`}
               >
                 {currentCard.front}
               </div>
@@ -159,7 +159,7 @@ export function Review() {
               </p>
               <div
                 dir={isRtl ? "rtl" : "ltr"}
-                className={`text-3xl md:text-5xl text-foreground text-center leading-tight ${isRtl ? 'font-serif' : 'font-sans'}`}
+                className={`text-3xl md:text-5xl text-foreground leading-tight ${isRtl ? 'font-serif text-right' : 'font-sans text-left'}`}
               >
                 {currentCard.back}
               </div>
