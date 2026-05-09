@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: decks
+    description: Flashcard deck operations
+  - name: cards
+    description: Flashcard operations
 paths:
   /healthz:
     get:
@@ -24,6 +28,95 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /decks:
+    get:
+      operationId: listDecks
+      tags: [decks]
+      summary: List all decks
+      description: Returns all flashcard decks with their card count
+      responses:
+        "200":
+          description: List of decks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deck"
+    post:
+      operationId: createDeck
+      tags: [decks]
+      summary: Create a deck
+      description: Creates a new flashcard deck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeckInput"
+      responses:
+        "201":
+          description: Created deck
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deck"
+        "400":
+          description: Invalid input
+
+  /decks/{id}/cards:
+    get:
+      operationId: listCards
+      tags: [cards]
+      summary: List cards in a deck
+      description: Returns all cards belonging to the given deck
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Card"
+        "404":
+          description: Deck not found
+    post:
+      operationId: createCard
+      tags: [cards]
+      summary: Add a card to a deck
+      description: Adds a new flashcard to the given deck
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardInput"
+      responses:
+        "201":
+          description: Created card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Card"
+        "400":
+          description: Invalid input
+        "404":
+          description: Deck not found
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +127,60 @@ components:
       required:
         - status
 
+    Deck:
+      type: object
+      required: [id, name, direction, cardCount, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        direction:
+          type: string
+          enum: [ltr, rtl]
+        userId:
+          type: ["integer", "null"]
+        cardCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    DeckInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        direction:
+          type: string
+          enum: [ltr, rtl]
+          default: ltr
+
+    Card:
+      type: object
+      required: [id, deckId, front, back, createdAt]
+      properties:
+        id:
+          type: integer
+        deckId:
+          type: integer
+        front:
+          type: string
+        back:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    CardInput:
+      type: object
+      required: [front, back]
+      properties:
+        front:
+          type: string
+          minLength: 1
+        back:
+          type: string
+          minLength: 1

@@ -8,3 +8,49 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type DeckDirection = (typeof DeckDirection)[keyof typeof DeckDirection];
+
+export const DeckDirection = {
+  ltr: "ltr",
+  rtl: "rtl",
+} as const;
+
+export interface Deck {
+  id: number;
+  name: string;
+  direction: DeckDirection;
+  /** @nullable */
+  userId?: number | null;
+  cardCount: number;
+  createdAt: string;
+}
+
+export type DeckInputDirection =
+  (typeof DeckInputDirection)[keyof typeof DeckInputDirection];
+
+export const DeckInputDirection = {
+  ltr: "ltr",
+  rtl: "rtl",
+} as const;
+
+export interface DeckInput {
+  /** @minLength 1 */
+  name: string;
+  direction?: DeckInputDirection;
+}
+
+export interface Card {
+  id: number;
+  deckId: number;
+  front: string;
+  back: string;
+  createdAt: string;
+}
+
+export interface CardInput {
+  /** @minLength 1 */
+  front: string;
+  /** @minLength 1 */
+  back: string;
+}

@@ -14,3 +14,59 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns all flashcard decks with their card count
+ * @summary List all decks
+ */
+export const ListDecksResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  direction: zod.enum(["ltr", "rtl"]),
+  userId: zod.number().nullish(),
+  cardCount: zod.number(),
+  createdAt: zod.coerce.date(),
+});
+export const ListDecksResponse = zod.array(ListDecksResponseItem);
+
+/**
+ * Creates a new flashcard deck
+ * @summary Create a deck
+ */
+
+export const createDeckBodyDirectionDefault = `ltr`;
+
+export const CreateDeckBody = zod.object({
+  name: zod.string().min(1),
+  direction: zod.enum(["ltr", "rtl"]).default(createDeckBodyDirectionDefault),
+});
+
+/**
+ * Returns all cards belonging to the given deck
+ * @summary List cards in a deck
+ */
+export const ListCardsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListCardsResponseItem = zod.object({
+  id: zod.number(),
+  deckId: zod.number(),
+  front: zod.string(),
+  back: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListCardsResponse = zod.array(ListCardsResponseItem);
+
+/**
+ * Adds a new flashcard to the given deck
+ * @summary Add a card to a deck
+ */
+export const CreateCardParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const CreateCardBody = zod.object({
+  front: zod.string().min(1),
+  back: zod.string().min(1),
+});

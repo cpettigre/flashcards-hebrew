@@ -5,18 +5,27 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  Card,
+  CardInput,
+  Deck,
+  DeckInput,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +108,330 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Returns all flashcard decks with their card count
+ * @summary List all decks
+ */
+export const getListDecksUrl = () => {
+  return `/api/decks`;
+};
+
+export const listDecks = async (options?: RequestInit): Promise<Deck[]> => {
+  return customFetch<Deck[]>(getListDecksUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDecksQueryKey = () => {
+  return [`/api/decks`] as const;
+};
+
+export const getListDecksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDecks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listDecks>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDecksQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDecks>>> = ({
+    signal,
+  }) => listDecks({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDecks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDecksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDecks>>
+>;
+export type ListDecksQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all decks
+ */
+
+export function useListDecks<
+  TData = Awaited<ReturnType<typeof listDecks>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listDecks>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDecksQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Creates a new flashcard deck
+ * @summary Create a deck
+ */
+export const getCreateDeckUrl = () => {
+  return `/api/decks`;
+};
+
+export const createDeck = async (
+  deckInput: DeckInput,
+  options?: RequestInit,
+): Promise<Deck> => {
+  return customFetch<Deck>(getCreateDeckUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(deckInput),
+  });
+};
+
+export const getCreateDeckMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDeck>>,
+    TError,
+    { data: BodyType<DeckInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDeck>>,
+  TError,
+  { data: BodyType<DeckInput> },
+  TContext
+> => {
+  const mutationKey = ["createDeck"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDeck>>,
+    { data: BodyType<DeckInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createDeck(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDeckMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDeck>>
+>;
+export type CreateDeckMutationBody = BodyType<DeckInput>;
+export type CreateDeckMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a deck
+ */
+export const useCreateDeck = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDeck>>,
+    TError,
+    { data: BodyType<DeckInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createDeck>>,
+  TError,
+  { data: BodyType<DeckInput> },
+  TContext
+> => {
+  return useMutation(getCreateDeckMutationOptions(options));
+};
+
+/**
+ * Returns all cards belonging to the given deck
+ * @summary List cards in a deck
+ */
+export const getListCardsUrl = (id: number) => {
+  return `/api/decks/${id}/cards`;
+};
+
+export const listCards = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Card[]> => {
+  return customFetch<Card[]>(getListCardsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCardsQueryKey = (id: number) => {
+  return [`/api/decks/${id}/cards`] as const;
+};
+
+export const getListCardsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCards>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listCards>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCardsQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCards>>> = ({
+    signal,
+  }) => listCards(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listCards>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type ListCardsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCards>>
+>;
+export type ListCardsQueryError = ErrorType<void>;
+
+/**
+ * @summary List cards in a deck
+ */
+
+export function useListCards<
+  TData = Awaited<ReturnType<typeof listCards>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listCards>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCardsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Adds a new flashcard to the given deck
+ * @summary Add a card to a deck
+ */
+export const getCreateCardUrl = (id: number) => {
+  return `/api/decks/${id}/cards`;
+};
+
+export const createCard = async (
+  id: number,
+  cardInput: CardInput,
+  options?: RequestInit,
+): Promise<Card> => {
+  return customFetch<Card>(getCreateCardUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(cardInput),
+  });
+};
+
+export const getCreateCardMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCard>>,
+    TError,
+    { id: number; data: BodyType<CardInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCard>>,
+  TError,
+  { id: number; data: BodyType<CardInput> },
+  TContext
+> => {
+  const mutationKey = ["createCard"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCard>>,
+    { id: number; data: BodyType<CardInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createCard(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCardMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCard>>
+>;
+export type CreateCardMutationBody = BodyType<CardInput>;
+export type CreateCardMutationError = ErrorType<void>;
+
+/**
+ * @summary Add a card to a deck
+ */
+export const useCreateCard = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCard>>,
+    TError,
+    { id: number; data: BodyType<CardInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCard>>,
+  TError,
+  { id: number; data: BodyType<CardInput> },
+  TContext
+> => {
+  return useMutation(getCreateCardMutationOptions(options));
+};

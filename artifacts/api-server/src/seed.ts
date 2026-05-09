@@ -1,0 +1,45 @@
+import { db, decksTable, cardsTable } from "@workspace/db";
+import { count } from "drizzle-orm";
+import { logger } from "./lib/logger";
+
+const hebrewDeck = {
+  name: "Hebrew Essentials",
+  direction: "rtl" as const,
+};
+
+const hebrewCards = [
+  { front: "שָׁלוֹם", back: "Peace / Hello / Goodbye" },
+  { front: "תּוֹדָה", back: "Thank you" },
+  { front: "בְּבַקָּשָׁה", back: "Please / You're welcome" },
+  { front: "כֵּן", back: "Yes" },
+  { front: "לֹא", back: "No" },
+  { front: "מַה שְּׁלוֹמְךָ", back: "How are you? (to a male)" },
+  { front: "בֹּקֶר טוֹב", back: "Good morning" },
+  { front: "לַיְלָה טוֹב", back: "Good night" },
+  { front: "אֲנִי לוֹמֵד עִבְרִית", back: "I am learning Hebrew" },
+  { front: "מַה שִּׁמְךָ", back: "What is your name? (to a male)" },
+];
+
+export async function seedIfEmpty(): Promise<void> {
+  const [{ value: deckCount }] = await db
+    .select({ value: count() })
+    .from(decksTable);
+
+  if (deckCount > 0) {
+    logger.info("Database already seeded, skipping");
+    return;
+  }
+
+  logger.info("Seeding sample Hebrew deck...");
+
+  const [deck] = await db
+    .insert(decksTable)
+    .values(hebrewDeck)
+    .returning();
+
+  await db.insert(cardsTable).values(
+    hebrewCards.map((card) => ({ ...card, deckId: deck.id }))
+  );
+
+  logger.info({ deckId: deck.id, cards: hebrewCards.length }, "Seed complete");
+}
