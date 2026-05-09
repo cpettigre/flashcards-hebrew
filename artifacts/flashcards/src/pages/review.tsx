@@ -157,7 +157,10 @@ export function Review() {
               <p className="absolute top-6 left-6 text-sm font-medium text-muted-foreground uppercase tracking-widest">
                 Back
               </p>
-              <div className="text-3xl md:text-5xl text-foreground text-center leading-tight font-sans">
+              <div
+                dir={isRtl ? "rtl" : "ltr"}
+                className={`text-3xl md:text-5xl text-foreground text-center leading-tight ${isRtl ? 'font-serif' : 'font-sans'}`}
+              >
                 {currentCard.back}
               </div>
             </div>

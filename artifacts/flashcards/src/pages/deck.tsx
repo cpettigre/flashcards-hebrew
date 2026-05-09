@@ -188,7 +188,12 @@ export function Deck() {
                     </div>
                     <div className="flex-1 p-4 bg-muted/30">
                       <p className="text-xs text-muted-foreground mb-1 font-medium uppercase tracking-wider">Back</p>
-                      <p className="text-lg text-foreground">{card.back}</p>
+                      <p
+                        dir={isRtl ? "rtl" : "ltr"}
+                        className={`text-lg text-foreground ${isRtl ? 'text-right' : 'text-left'}`}
+                      >
+                        {card.back}
+                      </p>
                     </div>
                   </Card>
                 ))}
