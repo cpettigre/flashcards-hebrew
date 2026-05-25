@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import { Home } from "@/pages/home";
 import { Deck } from "@/pages/deck";
 import { Review } from "@/pages/review";
+import { Verbs } from "@/pages/verbs";
 
 const queryClient = new QueryClient();
 
@@ -16,6 +17,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/decks/:id" component={Deck} />
       <Route path="/decks/:id/review" component={Review} />
+      <Route path="/verbs" component={Verbs} />
+      <Route path="/verbs/lists" component={Verbs} />
       <Route component={NotFound} />
     </Switch>
   );

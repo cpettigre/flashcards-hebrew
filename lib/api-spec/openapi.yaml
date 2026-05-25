@@ -14,6 +14,10 @@ tags:
     description: Flashcard deck operations
   - name: cards
     description: Flashcard operations
+  - name: verbs
+    description: Verb conjugation operations
+  - name: practiceLists
+    description: Practice list operations
   - name: Auth
     description: Browser and mobile authentication endpoints.
 paths:
@@ -118,6 +122,224 @@ paths:
           description: Invalid input
         "404":
           description: Deck not found
+
+  /verbs:
+    get:
+      operationId: listVerbs
+      tags: [verbs]
+      summary: List verbs
+      description: Returns verbs with optional search and binyan filter
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: binyan
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Paginated list of verb summaries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerbListResponse"
+
+  /verbs/{id}:
+    get:
+      operationId: getVerb
+      tags: [verbs]
+      summary: Get verb detail
+      description: Returns full verb detail including all conjugation fields
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Verb detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerbDetail"
+        "404":
+          description: Verb not found
+
+  /practice-lists:
+    get:
+      operationId: listPracticeLists
+      tags: [practiceLists]
+      summary: List practice lists
+      description: Returns the current user's practice lists
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        "200":
+          description: List of practice lists
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PracticeList"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createPracticeList
+      tags: [practiceLists]
+      summary: Create a practice list
+      description: Creates a new named practice list for the current user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PracticeListInput"
+      responses:
+        "201":
+          description: Created practice list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PracticeList"
+        "400":
+          description: Invalid input
+        "401":
+          description: Unauthorized
+
+  /practice-lists/{id}:
+    delete:
+      operationId: deletePracticeList
+      tags: [practiceLists]
+      summary: Delete a practice list
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /practice-lists/{id}/verbs:
+    get:
+      operationId: listPracticeListVerbs
+      tags: [practiceLists]
+      summary: List verbs in a practice list
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of verbs in the practice list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VerbSummary"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+    post:
+      operationId: addVerbToPracticeList
+      tags: [practiceLists]
+      summary: Add a verb to a practice list
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddVerbToListInput"
+      responses:
+        "201":
+          description: Verb added to list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PracticeListItem"
+        "400":
+          description: Invalid input
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /practice-lists/{listId}/verbs/{verbId}:
+    delete:
+      operationId: removeVerbFromPracticeList
+      tags: [practiceLists]
+      summary: Remove a verb from a practice list
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: listId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: verbId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Verb removed from list
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
 
   /auth/user:
     get:
@@ -318,6 +540,198 @@ components:
         back:
           type: string
           minLength: 1
+
+    VerbSummary:
+      type: object
+      required: [id, infinitivePlain, infinitive, root, meaning, binyan]
+      properties:
+        id:
+          type: integer
+        infinitivePlain:
+          type: string
+        infinitive:
+          type: string
+        root:
+          type: string
+        meaning:
+          type: string
+        binyan:
+          type: string
+
+    VerbDetail:
+      type: object
+      required: [id, infinitivePlain, infinitive, root, meaning, binyan]
+      properties:
+        id:
+          type: integer
+        infinitivePlain:
+          type: string
+        infinitive:
+          type: string
+        root:
+          type: string
+        meaning:
+          type: string
+        binyan:
+          type: string
+        activePresentMs:
+          type: ["string", "null"]
+        activePresentFs:
+          type: ["string", "null"]
+        activePresentMp:
+          type: ["string", "null"]
+        activePresentFp:
+          type: ["string", "null"]
+        activePast1s:
+          type: ["string", "null"]
+        activePast1p:
+          type: ["string", "null"]
+        activePast2ms:
+          type: ["string", "null"]
+        activePast2fs:
+          type: ["string", "null"]
+        activePast2mp:
+          type: ["string", "null"]
+        activePast2fp:
+          type: ["string", "null"]
+        activePast3ms:
+          type: ["string", "null"]
+        activePast3fs:
+          type: ["string", "null"]
+        activePast3p:
+          type: ["string", "null"]
+        activeFuture1s:
+          type: ["string", "null"]
+        activeFuture1p:
+          type: ["string", "null"]
+        activeFuture2ms:
+          type: ["string", "null"]
+        activeFuture2fs:
+          type: ["string", "null"]
+        activeFuture2mp:
+          type: ["string", "null"]
+        activeFuture2fp:
+          type: ["string", "null"]
+        activeFuture3ms:
+          type: ["string", "null"]
+        activeFuture3fs:
+          type: ["string", "null"]
+        activeFuture3mp:
+          type: ["string", "null"]
+        activeFuture3fp:
+          type: ["string", "null"]
+        imperativeMs:
+          type: ["string", "null"]
+        imperativeFs:
+          type: ["string", "null"]
+        imperativeMp:
+          type: ["string", "null"]
+        imperativeFp:
+          type: ["string", "null"]
+        passivePresentMs:
+          type: ["string", "null"]
+        passivePresentFs:
+          type: ["string", "null"]
+        passivePresentMp:
+          type: ["string", "null"]
+        passivePresentFp:
+          type: ["string", "null"]
+        passivePast1s:
+          type: ["string", "null"]
+        passivePast1p:
+          type: ["string", "null"]
+        passivePast2ms:
+          type: ["string", "null"]
+        passivePast2fs:
+          type: ["string", "null"]
+        passivePast2mp:
+          type: ["string", "null"]
+        passivePast2fp:
+          type: ["string", "null"]
+        passivePast3ms:
+          type: ["string", "null"]
+        passivePast3fs:
+          type: ["string", "null"]
+        passivePast3p:
+          type: ["string", "null"]
+        passiveFuture1s:
+          type: ["string", "null"]
+        passiveFuture1p:
+          type: ["string", "null"]
+        passiveFuture2ms:
+          type: ["string", "null"]
+        passiveFuture2fs:
+          type: ["string", "null"]
+        passiveFuture2mp:
+          type: ["string", "null"]
+        passiveFuture2fp:
+          type: ["string", "null"]
+        passiveFuture3ms:
+          type: ["string", "null"]
+        passiveFuture3fs:
+          type: ["string", "null"]
+        passiveFuture3mp:
+          type: ["string", "null"]
+        passiveFuture3fp:
+          type: ["string", "null"]
+
+    VerbListResponse:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerbSummary"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+
+    PracticeList:
+      type: object
+      required: [id, userId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    PracticeListInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+
+    PracticeListItem:
+      type: object
+      required: [id, listId, verbId, createdAt]
+      properties:
+        id:
+          type: integer
+        listId:
+          type: integer
+        verbId:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    AddVerbToListInput:
+      type: object
+      required: [verbId]
+      properties:
+        verbId:
+          type: integer
 
     AuthUser:
       type: object

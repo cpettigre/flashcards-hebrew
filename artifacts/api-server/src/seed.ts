@@ -1,6 +1,7 @@
 import { db, decksTable, cardsTable } from "@workspace/db";
 import { count } from "drizzle-orm";
 import { logger } from "./lib/logger";
+import { seedVerbsIfEmpty } from "./seed-verbs.js";
 
 const hebrewDeck = {
   name: "Hebrew Essentials",
@@ -25,21 +26,23 @@ export async function seedIfEmpty(): Promise<void> {
     .select({ value: count() })
     .from(decksTable);
 
-  if (deckCount > 0) {
-    logger.info("Database already seeded, skipping");
-    return;
+  if (deckCount === 0) {
+    logger.info("Seeding sample Hebrew deck...");
+
+    const [deck] = await db
+      .insert(decksTable)
+      .values(hebrewDeck)
+      .returning();
+
+    await db.insert(cardsTable).values(
+      hebrewCards.map((card) => ({ ...card, deckId: deck.id }))
+    );
+
+    logger.info({ deckId: deck.id, cards: hebrewCards.length }, "Deck seed complete");
+  } else {
+    logger.info("Deck data already present, skipping deck seed");
   }
 
-  logger.info("Seeding sample Hebrew deck...");
-
-  const [deck] = await db
-    .insert(decksTable)
-    .values(hebrewDeck)
-    .returning();
-
-  await db.insert(cardsTable).values(
-    hebrewCards.map((card) => ({ ...card, deckId: deck.id }))
-  );
-
-  logger.info({ deckId: deck.id, cards: hebrewCards.length }, "Seed complete");
+  await seedVerbsIfEmpty();
+  logger.info("Seed finished");
 }

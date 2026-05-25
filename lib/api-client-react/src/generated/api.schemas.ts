@@ -55,6 +55,154 @@ export interface CardInput {
   back: string;
 }
 
+export interface VerbSummary {
+  id: number;
+  infinitivePlain: string;
+  infinitive: string;
+  root: string;
+  meaning: string;
+  binyan: string;
+}
+
+export interface VerbDetail {
+  id: number;
+  infinitivePlain: string;
+  infinitive: string;
+  root: string;
+  meaning: string;
+  binyan: string;
+  /** @nullable */
+  activePresentMs?: string | null;
+  /** @nullable */
+  activePresentFs?: string | null;
+  /** @nullable */
+  activePresentMp?: string | null;
+  /** @nullable */
+  activePresentFp?: string | null;
+  /** @nullable */
+  activePast1s?: string | null;
+  /** @nullable */
+  activePast1p?: string | null;
+  /** @nullable */
+  activePast2ms?: string | null;
+  /** @nullable */
+  activePast2fs?: string | null;
+  /** @nullable */
+  activePast2mp?: string | null;
+  /** @nullable */
+  activePast2fp?: string | null;
+  /** @nullable */
+  activePast3ms?: string | null;
+  /** @nullable */
+  activePast3fs?: string | null;
+  /** @nullable */
+  activePast3p?: string | null;
+  /** @nullable */
+  activeFuture1s?: string | null;
+  /** @nullable */
+  activeFuture1p?: string | null;
+  /** @nullable */
+  activeFuture2ms?: string | null;
+  /** @nullable */
+  activeFuture2fs?: string | null;
+  /** @nullable */
+  activeFuture2mp?: string | null;
+  /** @nullable */
+  activeFuture2fp?: string | null;
+  /** @nullable */
+  activeFuture3ms?: string | null;
+  /** @nullable */
+  activeFuture3fs?: string | null;
+  /** @nullable */
+  activeFuture3mp?: string | null;
+  /** @nullable */
+  activeFuture3fp?: string | null;
+  /** @nullable */
+  imperativeMs?: string | null;
+  /** @nullable */
+  imperativeFs?: string | null;
+  /** @nullable */
+  imperativeMp?: string | null;
+  /** @nullable */
+  imperativeFp?: string | null;
+  /** @nullable */
+  passivePresentMs?: string | null;
+  /** @nullable */
+  passivePresentFs?: string | null;
+  /** @nullable */
+  passivePresentMp?: string | null;
+  /** @nullable */
+  passivePresentFp?: string | null;
+  /** @nullable */
+  passivePast1s?: string | null;
+  /** @nullable */
+  passivePast1p?: string | null;
+  /** @nullable */
+  passivePast2ms?: string | null;
+  /** @nullable */
+  passivePast2fs?: string | null;
+  /** @nullable */
+  passivePast2mp?: string | null;
+  /** @nullable */
+  passivePast2fp?: string | null;
+  /** @nullable */
+  passivePast3ms?: string | null;
+  /** @nullable */
+  passivePast3fs?: string | null;
+  /** @nullable */
+  passivePast3p?: string | null;
+  /** @nullable */
+  passiveFuture1s?: string | null;
+  /** @nullable */
+  passiveFuture1p?: string | null;
+  /** @nullable */
+  passiveFuture2ms?: string | null;
+  /** @nullable */
+  passiveFuture2fs?: string | null;
+  /** @nullable */
+  passiveFuture2mp?: string | null;
+  /** @nullable */
+  passiveFuture2fp?: string | null;
+  /** @nullable */
+  passiveFuture3ms?: string | null;
+  /** @nullable */
+  passiveFuture3fs?: string | null;
+  /** @nullable */
+  passiveFuture3mp?: string | null;
+  /** @nullable */
+  passiveFuture3fp?: string | null;
+}
+
+export interface VerbListResponse {
+  items: VerbSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PracticeList {
+  id: number;
+  userId: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface PracticeListInput {
+  /** @minLength 1 */
+  name: string;
+}
+
+export interface PracticeListItem {
+  id: number;
+  listId: number;
+  verbId: number;
+  createdAt: string;
+}
+
+export interface AddVerbToListInput {
+  verbId: number;
+}
+
 export interface AuthUser {
   id: string;
   /** @nullable */
@@ -101,6 +249,13 @@ export interface ErrorEnvelope {
  * Opaque session token — `Bearer <sid>`.
  */
 export type AuthorizationSessionHeaderParameter = string;
+
+export type ListVerbsParams = {
+  search?: string;
+  binyan?: string;
+  page?: number;
+  pageSize?: number;
+};
 
 export type BeginBrowserLoginParams = {
   /**

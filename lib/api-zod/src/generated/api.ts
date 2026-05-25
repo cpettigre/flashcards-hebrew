@@ -72,6 +72,212 @@ export const CreateCardBody = zod.object({
 });
 
 /**
+ * Returns verbs with optional search and binyan filter
+ * @summary List verbs
+ */
+export const listVerbsQueryPageDefault = 1;
+export const listVerbsQueryPageSizeDefault = 50;
+
+export const ListVerbsQueryParams = zod.object({
+  search: zod.coerce.string().optional(),
+  binyan: zod.coerce.string().optional(),
+  page: zod.coerce.number().default(listVerbsQueryPageDefault),
+  pageSize: zod.coerce.number().default(listVerbsQueryPageSizeDefault),
+});
+
+export const ListVerbsResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      infinitivePlain: zod.string(),
+      infinitive: zod.string(),
+      root: zod.string(),
+      meaning: zod.string(),
+      binyan: zod.string(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  pageSize: zod.number(),
+});
+
+/**
+ * Returns full verb detail including all conjugation fields
+ * @summary Get verb detail
+ */
+export const GetVerbParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetVerbResponse = zod.object({
+  id: zod.number(),
+  infinitivePlain: zod.string(),
+  infinitive: zod.string(),
+  root: zod.string(),
+  meaning: zod.string(),
+  binyan: zod.string(),
+  activePresentMs: zod.string().nullish(),
+  activePresentFs: zod.string().nullish(),
+  activePresentMp: zod.string().nullish(),
+  activePresentFp: zod.string().nullish(),
+  activePast1s: zod.string().nullish(),
+  activePast1p: zod.string().nullish(),
+  activePast2ms: zod.string().nullish(),
+  activePast2fs: zod.string().nullish(),
+  activePast2mp: zod.string().nullish(),
+  activePast2fp: zod.string().nullish(),
+  activePast3ms: zod.string().nullish(),
+  activePast3fs: zod.string().nullish(),
+  activePast3p: zod.string().nullish(),
+  activeFuture1s: zod.string().nullish(),
+  activeFuture1p: zod.string().nullish(),
+  activeFuture2ms: zod.string().nullish(),
+  activeFuture2fs: zod.string().nullish(),
+  activeFuture2mp: zod.string().nullish(),
+  activeFuture2fp: zod.string().nullish(),
+  activeFuture3ms: zod.string().nullish(),
+  activeFuture3fs: zod.string().nullish(),
+  activeFuture3mp: zod.string().nullish(),
+  activeFuture3fp: zod.string().nullish(),
+  imperativeMs: zod.string().nullish(),
+  imperativeFs: zod.string().nullish(),
+  imperativeMp: zod.string().nullish(),
+  imperativeFp: zod.string().nullish(),
+  passivePresentMs: zod.string().nullish(),
+  passivePresentFs: zod.string().nullish(),
+  passivePresentMp: zod.string().nullish(),
+  passivePresentFp: zod.string().nullish(),
+  passivePast1s: zod.string().nullish(),
+  passivePast1p: zod.string().nullish(),
+  passivePast2ms: zod.string().nullish(),
+  passivePast2fs: zod.string().nullish(),
+  passivePast2mp: zod.string().nullish(),
+  passivePast2fp: zod.string().nullish(),
+  passivePast3ms: zod.string().nullish(),
+  passivePast3fs: zod.string().nullish(),
+  passivePast3p: zod.string().nullish(),
+  passiveFuture1s: zod.string().nullish(),
+  passiveFuture1p: zod.string().nullish(),
+  passiveFuture2ms: zod.string().nullish(),
+  passiveFuture2fs: zod.string().nullish(),
+  passiveFuture2mp: zod.string().nullish(),
+  passiveFuture2fp: zod.string().nullish(),
+  passiveFuture3ms: zod.string().nullish(),
+  passiveFuture3fs: zod.string().nullish(),
+  passiveFuture3mp: zod.string().nullish(),
+  passiveFuture3fp: zod.string().nullish(),
+});
+
+/**
+ * Returns the current user's practice lists
+ * @summary List practice lists
+ */
+export const ListPracticeListsHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const ListPracticeListsResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.string(),
+  name: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListPracticeListsResponse = zod.array(
+  ListPracticeListsResponseItem,
+);
+
+/**
+ * Creates a new named practice list for the current user
+ * @summary Create a practice list
+ */
+export const CreatePracticeListHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const CreatePracticeListBody = zod.object({
+  name: zod.string().min(1),
+});
+
+/**
+ * @summary Delete a practice list
+ */
+export const DeletePracticeListParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeletePracticeListHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+/**
+ * @summary List verbs in a practice list
+ */
+export const ListPracticeListVerbsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ListPracticeListVerbsHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const ListPracticeListVerbsResponseItem = zod.object({
+  id: zod.number(),
+  infinitivePlain: zod.string(),
+  infinitive: zod.string(),
+  root: zod.string(),
+  meaning: zod.string(),
+  binyan: zod.string(),
+});
+export const ListPracticeListVerbsResponse = zod.array(
+  ListPracticeListVerbsResponseItem,
+);
+
+/**
+ * @summary Add a verb to a practice list
+ */
+export const AddVerbToPracticeListParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AddVerbToPracticeListHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const AddVerbToPracticeListBody = zod.object({
+  verbId: zod.number(),
+});
+
+/**
+ * @summary Remove a verb from a practice list
+ */
+export const RemoveVerbFromPracticeListParams = zod.object({
+  listId: zod.coerce.number(),
+  verbId: zod.coerce.number(),
+});
+
+export const RemoveVerbFromPracticeListHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+/**
  * @summary Get the currently authenticated user
  */
 export const GetCurrentAuthUserHeader = zod.object({

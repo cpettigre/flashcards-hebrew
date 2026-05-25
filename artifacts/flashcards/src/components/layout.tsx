@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BookOpen, LogIn, LogOut, User } from "lucide-react";
+import { BookOpen, LogIn, LogOut, User, BookText } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Button } from "@/components/ui/button";
 
@@ -15,25 +15,38 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 text-primary hover:opacity-80 transition-opacity">
             <BookOpen className="w-5 h-5" />
             <span className="font-serif font-bold text-xl">Flashcards</span>
           </Link>
           
-          <nav className="flex items-center gap-4">
-            {location !== "/" && (
-              <Link 
-                href="/" 
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                All Decks
-              </Link>
-            )}
+          <nav className="flex items-center gap-2">
+            <Link
+              href="/"
+              className={`text-sm font-medium px-3 py-1.5 rounded-md transition-colors ${
+                location === "/" 
+                  ? "bg-primary/10 text-primary" 
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              Decks
+            </Link>
+            <Link
+              href="/verbs"
+              className={`flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md transition-colors ${
+                location.startsWith("/verbs")
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              <BookText className="w-3.5 h-3.5" />
+              Verbs
+            </Link>
 
             {!isLoading && (
               isAuthenticated ? (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 ml-2">
                   <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     <User className="w-4 h-4" />
                     {user?.firstName ?? user?.email ?? "Account"}
@@ -44,7 +57,7 @@ export function Layout({ children }: LayoutProps) {
                   </Button>
                 </div>
               ) : (
-                <Button variant="ghost" size="sm" onClick={login} className="gap-1.5">
+                <Button variant="ghost" size="sm" onClick={login} className="gap-1.5 ml-2">
                   <LogIn className="w-4 h-4" />
                   Log in
                 </Button>
@@ -54,7 +67,7 @@ export function Layout({ children }: LayoutProps) {
         </div>
       </header>
       
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-12">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-12">
         {children}
       </main>
       

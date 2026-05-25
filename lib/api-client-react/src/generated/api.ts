@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AddVerbToListInput,
   AuthUserEnvelope,
   BeginBrowserLoginParams,
   Card,
@@ -26,9 +27,16 @@ import type {
   ErrorEnvelope,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
+  ListVerbsParams,
   LogoutSuccess,
   MobileTokenExchangeRequest,
   MobileTokenExchangeSuccess,
+  PracticeList,
+  PracticeListInput,
+  PracticeListItem,
+  VerbDetail,
+  VerbListResponse,
+  VerbSummary,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -441,6 +449,689 @@ export const useCreateCard = <
   TContext
 > => {
   return useMutation(getCreateCardMutationOptions(options));
+};
+
+/**
+ * Returns verbs with optional search and binyan filter
+ * @summary List verbs
+ */
+export const getListVerbsUrl = (params?: ListVerbsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/verbs?${stringifiedParams}`
+    : `/api/verbs`;
+};
+
+export const listVerbs = async (
+  params?: ListVerbsParams,
+  options?: RequestInit,
+): Promise<VerbListResponse> => {
+  return customFetch<VerbListResponse>(getListVerbsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListVerbsQueryKey = (params?: ListVerbsParams) => {
+  return [`/api/verbs`, ...(params ? [params] : [])] as const;
+};
+
+export const getListVerbsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listVerbs>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListVerbsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVerbs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListVerbsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listVerbs>>> = ({
+    signal,
+  }) => listVerbs(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listVerbs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListVerbsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listVerbs>>
+>;
+export type ListVerbsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List verbs
+ */
+
+export function useListVerbs<
+  TData = Awaited<ReturnType<typeof listVerbs>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListVerbsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listVerbs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListVerbsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns full verb detail including all conjugation fields
+ * @summary Get verb detail
+ */
+export const getGetVerbUrl = (id: number) => {
+  return `/api/verbs/${id}`;
+};
+
+export const getVerb = async (
+  id: number,
+  options?: RequestInit,
+): Promise<VerbDetail> => {
+  return customFetch<VerbDetail>(getGetVerbUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetVerbQueryKey = (id: number) => {
+  return [`/api/verbs/${id}`] as const;
+};
+
+export const getGetVerbQueryOptions = <
+  TData = Awaited<ReturnType<typeof getVerb>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getVerb>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetVerbQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getVerb>>> = ({
+    signal,
+  }) => getVerb(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getVerb>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetVerbQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getVerb>>
+>;
+export type GetVerbQueryError = ErrorType<void>;
+
+/**
+ * @summary Get verb detail
+ */
+
+export function useGetVerb<
+  TData = Awaited<ReturnType<typeof getVerb>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getVerb>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetVerbQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns the current user's practice lists
+ * @summary List practice lists
+ */
+export const getListPracticeListsUrl = () => {
+  return `/api/practice-lists`;
+};
+
+export const listPracticeLists = async (
+  options?: RequestInit,
+): Promise<PracticeList[]> => {
+  return customFetch<PracticeList[]>(getListPracticeListsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPracticeListsQueryKey = () => {
+  return [`/api/practice-lists`] as const;
+};
+
+export const getListPracticeListsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPracticeLists>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPracticeLists>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListPracticeListsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPracticeLists>>
+  > = ({ signal }) => listPracticeLists({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPracticeLists>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPracticeListsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPracticeLists>>
+>;
+export type ListPracticeListsQueryError = ErrorType<void>;
+
+/**
+ * @summary List practice lists
+ */
+
+export function useListPracticeLists<
+  TData = Awaited<ReturnType<typeof listPracticeLists>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listPracticeLists>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPracticeListsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Creates a new named practice list for the current user
+ * @summary Create a practice list
+ */
+export const getCreatePracticeListUrl = () => {
+  return `/api/practice-lists`;
+};
+
+export const createPracticeList = async (
+  practiceListInput: PracticeListInput,
+  options?: RequestInit,
+): Promise<PracticeList> => {
+  return customFetch<PracticeList>(getCreatePracticeListUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(practiceListInput),
+  });
+};
+
+export const getCreatePracticeListMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPracticeList>>,
+    TError,
+    { data: BodyType<PracticeListInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPracticeList>>,
+  TError,
+  { data: BodyType<PracticeListInput> },
+  TContext
+> => {
+  const mutationKey = ["createPracticeList"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPracticeList>>,
+    { data: BodyType<PracticeListInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPracticeList(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePracticeListMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPracticeList>>
+>;
+export type CreatePracticeListMutationBody = BodyType<PracticeListInput>;
+export type CreatePracticeListMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a practice list
+ */
+export const useCreatePracticeList = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPracticeList>>,
+    TError,
+    { data: BodyType<PracticeListInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPracticeList>>,
+  TError,
+  { data: BodyType<PracticeListInput> },
+  TContext
+> => {
+  return useMutation(getCreatePracticeListMutationOptions(options));
+};
+
+/**
+ * @summary Delete a practice list
+ */
+export const getDeletePracticeListUrl = (id: number) => {
+  return `/api/practice-lists/${id}`;
+};
+
+export const deletePracticeList = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeletePracticeListUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePracticeListMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePracticeList>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePracticeList>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deletePracticeList"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePracticeList>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deletePracticeList(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePracticeListMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePracticeList>>
+>;
+
+export type DeletePracticeListMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a practice list
+ */
+export const useDeletePracticeList = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePracticeList>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deletePracticeList>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeletePracticeListMutationOptions(options));
+};
+
+/**
+ * @summary List verbs in a practice list
+ */
+export const getListPracticeListVerbsUrl = (id: number) => {
+  return `/api/practice-lists/${id}/verbs`;
+};
+
+export const listPracticeListVerbs = async (
+  id: number,
+  options?: RequestInit,
+): Promise<VerbSummary[]> => {
+  return customFetch<VerbSummary[]>(getListPracticeListVerbsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListPracticeListVerbsQueryKey = (id: number) => {
+  return [`/api/practice-lists/${id}/verbs`] as const;
+};
+
+export const getListPracticeListVerbsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPracticeListVerbs>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listPracticeListVerbs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPracticeListVerbsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPracticeListVerbs>>
+  > = ({ signal }) => listPracticeListVerbs(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPracticeListVerbs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListPracticeListVerbsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPracticeListVerbs>>
+>;
+export type ListPracticeListVerbsQueryError = ErrorType<void>;
+
+/**
+ * @summary List verbs in a practice list
+ */
+
+export function useListPracticeListVerbs<
+  TData = Awaited<ReturnType<typeof listPracticeListVerbs>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listPracticeListVerbs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListPracticeListVerbsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Add a verb to a practice list
+ */
+export const getAddVerbToPracticeListUrl = (id: number) => {
+  return `/api/practice-lists/${id}/verbs`;
+};
+
+export const addVerbToPracticeList = async (
+  id: number,
+  addVerbToListInput: AddVerbToListInput,
+  options?: RequestInit,
+): Promise<PracticeListItem> => {
+  return customFetch<PracticeListItem>(getAddVerbToPracticeListUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(addVerbToListInput),
+  });
+};
+
+export const getAddVerbToPracticeListMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addVerbToPracticeList>>,
+    TError,
+    { id: number; data: BodyType<AddVerbToListInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addVerbToPracticeList>>,
+  TError,
+  { id: number; data: BodyType<AddVerbToListInput> },
+  TContext
+> => {
+  const mutationKey = ["addVerbToPracticeList"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addVerbToPracticeList>>,
+    { id: number; data: BodyType<AddVerbToListInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return addVerbToPracticeList(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddVerbToPracticeListMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addVerbToPracticeList>>
+>;
+export type AddVerbToPracticeListMutationBody = BodyType<AddVerbToListInput>;
+export type AddVerbToPracticeListMutationError = ErrorType<void>;
+
+/**
+ * @summary Add a verb to a practice list
+ */
+export const useAddVerbToPracticeList = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addVerbToPracticeList>>,
+    TError,
+    { id: number; data: BodyType<AddVerbToListInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof addVerbToPracticeList>>,
+  TError,
+  { id: number; data: BodyType<AddVerbToListInput> },
+  TContext
+> => {
+  return useMutation(getAddVerbToPracticeListMutationOptions(options));
+};
+
+/**
+ * @summary Remove a verb from a practice list
+ */
+export const getRemoveVerbFromPracticeListUrl = (
+  listId: number,
+  verbId: number,
+) => {
+  return `/api/practice-lists/${listId}/verbs/${verbId}`;
+};
+
+export const removeVerbFromPracticeList = async (
+  listId: number,
+  verbId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getRemoveVerbFromPracticeListUrl(listId, verbId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getRemoveVerbFromPracticeListMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeVerbFromPracticeList>>,
+    TError,
+    { listId: number; verbId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeVerbFromPracticeList>>,
+  TError,
+  { listId: number; verbId: number },
+  TContext
+> => {
+  const mutationKey = ["removeVerbFromPracticeList"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeVerbFromPracticeList>>,
+    { listId: number; verbId: number }
+  > = (props) => {
+    const { listId, verbId } = props ?? {};
+
+    return removeVerbFromPracticeList(listId, verbId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveVerbFromPracticeListMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeVerbFromPracticeList>>
+>;
+
+export type RemoveVerbFromPracticeListMutationError = ErrorType<void>;
+
+/**
+ * @summary Remove a verb from a practice list
+ */
+export const useRemoveVerbFromPracticeList = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeVerbFromPracticeList>>,
+    TError,
+    { listId: number; verbId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof removeVerbFromPracticeList>>,
+  TError,
+  { listId: number; verbId: number },
+  TContext
+> => {
+  return useMutation(getRemoveVerbFromPracticeListMutationOptions(options));
 };
 
 /**
