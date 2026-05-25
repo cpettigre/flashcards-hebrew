@@ -243,6 +243,7 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
   const { data: lists } = useListPracticeLists({ query: { queryKey: getListPracticeListsQueryKey(), enabled: isAuthenticated } });
   const createList = useCreatePracticeList();
   const addVerb = useAddVerbToPracticeList();
+  const removeVerb = useRemoveVerbFromPracticeList();
 
   const listVerbQueries = useQueries({
     queries: (lists ?? []).map((list) =>
@@ -256,6 +257,31 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
     (lists ?? [])
       .filter((_, i) => listVerbQueries[i]?.data?.some((v) => v.id === verbId))
       .map((list) => list.id),
+  );
+
+  const handleRemoveFromList = useCallback(
+    (listId: number, listName: string) => {
+      removeVerb.mutate(
+        { listId, verbId },
+        {
+          onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: getListPracticeListVerbsQueryKey(listId) });
+            toast({
+              title: "Removed from list",
+              description: `Verb removed from "${listName}".`,
+            });
+          },
+          onError: () => {
+            toast({
+              title: "Error",
+              description: "Failed to remove verb from list. Please try again.",
+              variant: "destructive",
+            });
+          },
+        },
+      );
+    },
+    [removeVerb, verbId, queryClient, toast],
   );
 
   const handleAddToList = useCallback(
@@ -384,10 +410,9 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
             return (
               <button
                 key={list.id}
-                className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-sm transition-colors text-left ${alreadyAdded ? "opacity-60 cursor-default" : "hover:bg-muted"}`}
-                onClick={() => !alreadyAdded && handleAddToList(list.id, list.name)}
-                disabled={alreadyAdded}
-                title={alreadyAdded ? "Already in this list" : undefined}
+                className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-sm transition-colors text-left hover:bg-muted`}
+                onClick={() => alreadyAdded ? handleRemoveFromList(list.id, list.name) : handleAddToList(list.id, list.name)}
+                title={alreadyAdded ? "Click to remove from this list" : undefined}
               >
                 <span>{list.name}</span>
                 {alreadyAdded ? (
