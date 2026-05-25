@@ -59,6 +59,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const BINYANS = ["PA'AL", "PI'EL", "HIF'IL", "NIF'AL", "HITPA'EL", "PU'AL", "HUF'AL"];
 
@@ -532,6 +542,7 @@ function MyListsPanel() {
   const [showCreate, setShowCreate] = useState(false);
   const [selectedVerbId, setSelectedVerbId] = useState<number | null>(null);
   const [verbDetailOpen, setVerbDetailOpen] = useState(false);
+  const [listToDelete, setListToDelete] = useState<{ id: number; name: string } | null>(null);
 
   const { data: lists, isLoading: listsLoading } = useListPracticeLists({
     query: { queryKey: getListPracticeListsQueryKey(), enabled: isAuthenticated },
@@ -700,6 +711,7 @@ function MyListsPanel() {
   }
 
   return (
+    <>
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-serif">My Practice Lists</h2>
@@ -755,7 +767,7 @@ function MyListsPanel() {
                   variant="ghost"
                   size="sm"
                   className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  onClick={(e) => { e.stopPropagation(); handleDeleteList(list.id); }}
+                  onClick={(e) => { e.stopPropagation(); setListToDelete({ id: list.id, name: list.name }); }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
@@ -766,6 +778,31 @@ function MyListsPanel() {
         </div>
       )}
     </div>
+
+    <AlertDialog open={listToDelete !== null} onOpenChange={(open) => { if (!open) setListToDelete(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete "{listToDelete?.name}"?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will permanently delete the list and remove all verbs from it. This cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (listToDelete) {
+                handleDeleteList(listToDelete.id);
+                setListToDelete(null);
+              }
+            }}
+          >
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 
