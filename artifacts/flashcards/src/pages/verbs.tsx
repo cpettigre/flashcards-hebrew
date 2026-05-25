@@ -32,6 +32,7 @@ import {
   getListPracticeListsQueryKey,
   getListPracticeListVerbsQueryKey,
   getListPracticeListVerbsQueryOptions,
+  type VerbSummary,
 } from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 
@@ -127,7 +128,7 @@ function VerbDetailModal({
               </p>
             </DialogHeader>
 
-            <AddToListButton verbId={verb.id} />
+            <AddToListButton verbId={verb.id} verb={verb} />
 
             <div className="space-y-6 mt-2">
               {/* Present */}
@@ -235,7 +236,7 @@ function VerbDetailModal({
   );
 }
 
-function AddToListButton({ verbId, compact = false }: { verbId: number; compact?: boolean }) {
+function AddToListButton({ verbId, verb, compact = false }: { verbId: number; verb?: VerbSummary; compact?: boolean }) {
   const { isAuthenticated, isLoading, login } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -264,17 +265,22 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
 
   const handleRemoveFromList = useCallback(
     (listId: number, listName: string) => {
+      const queryKey = getListPracticeListVerbsQueryKey(listId);
+      const previousData = queryClient.getQueryData<VerbSummary[]>(queryKey);
+      queryClient.setQueryData<VerbSummary[]>(queryKey, (old) =>
+        (old ?? []).filter((v) => v.id !== verbId),
+      );
       removeVerb.mutate(
         { listId, verbId },
         {
           onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: getListPracticeListVerbsQueryKey(listId) });
             toast({
               title: "Removed from list",
               description: `Verb removed from "${listName}".`,
             });
           },
           onError: () => {
+            queryClient.setQueryData(queryKey, previousData);
             toast({
               title: "Error",
               description: "Failed to remove verb from list. Please try again.",
@@ -289,11 +295,29 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
 
   const handleAddToList = useCallback(
     (listId: number, listName: string) => {
+      const queryKey = getListPracticeListVerbsQueryKey(listId);
+      const previousData = queryClient.getQueryData<VerbSummary[]>(queryKey);
+      if (verb) {
+        queryClient.setQueryData<VerbSummary[]>(queryKey, (old) => {
+          const existing = old ?? [];
+          if (existing.some((v) => v.id === verbId)) return existing;
+          return [
+            ...existing,
+            {
+              id: verb.id,
+              infinitivePlain: verb.infinitivePlain,
+              infinitive: verb.infinitive,
+              root: verb.root,
+              meaning: verb.meaning,
+              binyan: verb.binyan,
+            },
+          ];
+        });
+      }
       addVerb.mutate(
         { id: listId, data: { verbId } },
         {
           onSuccess: (data) => {
-            queryClient.invalidateQueries({ queryKey: getListPracticeListVerbsQueryKey(listId) });
             const alreadyExists = (data as unknown as Record<string, unknown>)?.alreadyExists === true;
             if (alreadyExists) {
               toast({
@@ -309,6 +333,7 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
             setOpen(false);
           },
           onError: () => {
+            queryClient.setQueryData(queryKey, previousData);
             toast({
               title: "Error",
               description: "Failed to add verb to list. Please try again.",
@@ -318,7 +343,7 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
         },
       );
     },
-    [addVerb, verbId, queryClient, toast],
+    [addVerb, verb, verbId, queryClient, toast],
   );
 
   const handleCreateList = useCallback(() => {
