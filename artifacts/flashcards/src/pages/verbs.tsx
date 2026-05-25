@@ -1,5 +1,5 @@
 import { useState, useCallback, useDeferredValue } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQueries } from "@tanstack/react-query";
 import {
   Search,
   X,
@@ -28,6 +28,7 @@ import {
   getGetVerbQueryKey,
   getListPracticeListsQueryKey,
   getListPracticeListVerbsQueryKey,
+  getListPracticeListVerbsQueryOptions,
 } from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 
@@ -243,6 +244,20 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
   const createList = useCreatePracticeList();
   const addVerb = useAddVerbToPracticeList();
 
+  const listVerbQueries = useQueries({
+    queries: (lists ?? []).map((list) =>
+      getListPracticeListVerbsQueryOptions(list.id, {
+        query: { enabled: open && isAuthenticated },
+      }),
+    ),
+  });
+
+  const listsContainingVerb = new Set(
+    (lists ?? [])
+      .filter((_, i) => listVerbQueries[i]?.data?.some((v) => v.id === verbId))
+      .map((list) => list.id),
+  );
+
   const handleAddToList = useCallback(
     (listId: number, listName: string) => {
       addVerb.mutate(
@@ -364,16 +379,25 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
           {lists?.length === 0 && !showCreate && (
             <p className="text-xs text-muted-foreground px-2 py-1">No lists yet.</p>
           )}
-          {lists?.map((list) => (
-            <button
-              key={list.id}
-              className="w-full flex items-center justify-between px-2 py-1.5 rounded text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => handleAddToList(list.id, list.name)}
-            >
-              <span>{list.name}</span>
-              <Plus className="w-3.5 h-3.5 text-muted-foreground" />
-            </button>
-          ))}
+          {lists?.map((list) => {
+            const alreadyAdded = listsContainingVerb.has(list.id);
+            return (
+              <button
+                key={list.id}
+                className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-sm transition-colors text-left ${alreadyAdded ? "opacity-60 cursor-default" : "hover:bg-muted"}`}
+                onClick={() => !alreadyAdded && handleAddToList(list.id, list.name)}
+                disabled={alreadyAdded}
+                title={alreadyAdded ? "Already in this list" : undefined}
+              >
+                <span>{list.name}</span>
+                {alreadyAdded ? (
+                  <Check className="w-3.5 h-3.5 text-green-500" />
+                ) : (
+                  <Plus className="w-3.5 h-3.5 text-muted-foreground" />
+                )}
+              </button>
+            );
+          })}
           <div className="border-t border-border/50 pt-1 mt-1">
             {showCreate ? (
               <div className="flex gap-1">
