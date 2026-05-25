@@ -161,7 +161,7 @@ function VerbDetailModal({
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-4 flex-wrap">
-                <span className="text-2xl font-mono" dir="rtl">{verb.infinitive}</span>
+                <span className="text-2xl font-mono" dir="rtl">{verb.infinitivePlain}</span>
                 <span className="text-lg text-muted-foreground">{verb.meaning}</span>
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full border font-medium ${BINYAN_COLORS[verb.binyan] ?? "bg-secondary"}`}
@@ -169,6 +169,9 @@ function VerbDetailModal({
                   {verb.binyan}
                 </span>
               </DialogTitle>
+              <p className="text-base font-mono text-muted-foreground" dir="rtl">
+                {verb.infinitive}
+              </p>
               <p className="text-sm text-muted-foreground" dir="rtl">
                 שורש: {verb.root}
               </p>
@@ -677,7 +680,7 @@ function MyListsPanel() {
                     className="hover:bg-muted/30 transition-colors group cursor-pointer"
                     onClick={() => { setSelectedVerbId(verb.id); setVerbDetailOpen(true); }}
                   >
-                    <td className="px-4 py-3 text-right font-mono text-base" dir="rtl">{verb.infinitive}</td>
+                    <td className="px-4 py-3 text-right font-mono text-base" dir="rtl">{verb.infinitivePlain}</td>
                     <td className="px-4 py-3 text-sm">{verb.meaning}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${BINYAN_COLORS[verb.binyan] ?? "bg-secondary"}`}>
@@ -1029,7 +1032,7 @@ export function Verbs() {
                           onClick={() => handleRowClick(verb.id)}
                         >
                           <td className="px-4 py-3 text-right font-mono text-base" dir="rtl">
-                            {verb.infinitive}
+                            {verb.infinitivePlain}
                           </td>
                           <td className="px-4 py-3 text-right text-sm text-muted-foreground" dir="rtl">
                             {verb.root}
