@@ -230,7 +230,7 @@ function VerbDetailModal({
 }
 
 function AddToListButton({ verbId, compact = false }: { verbId: number; compact?: boolean }) {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, isLoading, login } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [newListName, setNewListName] = useState("");
@@ -275,6 +275,22 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
       },
     );
   }, [createList, addVerb, newListName, verbId, queryClient]);
+
+  if (isLoading) {
+    if (compact) {
+      return (
+        <Button variant="ghost" size="sm" disabled className="h-8 w-8 p-0">
+          <ListPlus className="w-4 h-4 text-muted-foreground" />
+        </Button>
+      );
+    }
+    return (
+      <Button variant="outline" size="sm" disabled className="gap-2 w-full sm:w-auto">
+        <ListPlus className="w-4 h-4" />
+        Add to list
+      </Button>
+    );
+  }
 
   if (!isAuthenticated) {
     if (compact) {
