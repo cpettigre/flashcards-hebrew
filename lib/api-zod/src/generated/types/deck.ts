@@ -12,7 +12,7 @@ export interface Deck {
   name: string;
   direction: DeckDirection;
   /** @nullable */
-  userId?: number | null;
+  userId?: string | null;
   cardCount: number;
   createdAt: Date;
 }

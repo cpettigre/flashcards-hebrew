@@ -1,6 +1,8 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BookOpen } from "lucide-react";
+import { BookOpen, LogIn, LogOut, User } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
+import { Button } from "@/components/ui/button";
 
 interface LayoutProps {
   children: ReactNode;
@@ -8,7 +10,8 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
-  
+  const { user, isLoading, isAuthenticated, login, logout } = useAuth();
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="border-b border-border/50 bg-card/50 backdrop-blur-sm sticky top-0 z-10">
@@ -18,7 +21,7 @@ export function Layout({ children }: LayoutProps) {
             <span className="font-serif font-bold text-xl">Flashcards</span>
           </Link>
           
-          <nav>
+          <nav className="flex items-center gap-4">
             {location !== "/" && (
               <Link 
                 href="/" 
@@ -26,6 +29,26 @@ export function Layout({ children }: LayoutProps) {
               >
                 All Decks
               </Link>
+            )}
+
+            {!isLoading && (
+              isAuthenticated ? (
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    <User className="w-4 h-4" />
+                    {user?.firstName ?? user?.email ?? "Account"}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={logout} className="gap-1.5">
+                    <LogOut className="w-4 h-4" />
+                    Log out
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={login} className="gap-1.5">
+                  <LogIn className="w-4 h-4" />
+                  Log in
+                </Button>
+              )
             )}
           </nav>
         </div>

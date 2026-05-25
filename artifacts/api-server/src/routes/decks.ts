@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, sql } from "drizzle-orm";
+import { eq, or, isNull, sql } from "drizzle-orm";
 import { db, decksTable, cardsTable } from "@workspace/db";
 import {
   CreateDeckBody,
@@ -11,10 +11,19 @@ import {
   ListCardsParams,
   CreateCardParams,
 } from "@workspace/api-zod";
+import type { Request } from "express";
+import type { Deck } from "@workspace/db";
 
 const router: IRouter = Router();
 
+function canAccessDeck(deck: Deck, req: Request): boolean {
+  if (deck.userId === null) return true;
+  return req.isAuthenticated() && req.user.id === deck.userId;
+}
+
 router.get("/decks", async (req, res): Promise<void> => {
+  const userId = req.isAuthenticated() ? req.user.id : null;
+
   const decks = await db
     .select({
       id: decksTable.id,
@@ -26,6 +35,11 @@ router.get("/decks", async (req, res): Promise<void> => {
     })
     .from(decksTable)
     .leftJoin(cardsTable, eq(cardsTable.deckId, decksTable.id))
+    .where(
+      userId
+        ? or(eq(decksTable.userId, userId), isNull(decksTable.userId))
+        : isNull(decksTable.userId),
+    )
     .groupBy(decksTable.id)
     .orderBy(decksTable.createdAt);
   res.json(ListDecksResponse.parse(decks));
@@ -39,9 +53,10 @@ router.post("/decks", async (req, res): Promise<void> => {
   }
 
   const { name, direction = "ltr" } = parsed.data;
+  const userId = req.isAuthenticated() ? req.user.id : null;
   const [deck] = await db
     .insert(decksTable)
-    .values({ name, direction })
+    .values({ name, direction, userId: userId ?? undefined })
     .returning();
 
   res.status(201).json(ListDecksResponseItem.parse({ ...deck, cardCount: 0 }));
@@ -55,14 +70,19 @@ router.get("/decks/:id/cards", async (req, res): Promise<void> => {
     return;
   }
 
-  const deck = await db
+  const [deck] = await db
     .select()
     .from(decksTable)
     .where(eq(decksTable.id, params.data.id))
     .limit(1);
 
-  if (!deck.length) {
+  if (!deck) {
     res.status(404).json({ error: "Deck not found" });
+    return;
+  }
+
+  if (!canAccessDeck(deck, req)) {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
@@ -83,14 +103,19 @@ router.post("/decks/:id/cards", async (req, res): Promise<void> => {
     return;
   }
 
-  const deck = await db
+  const [deck] = await db
     .select()
     .from(decksTable)
     .where(eq(decksTable.id, params.data.id))
     .limit(1);
 
-  if (!deck.length) {
+  if (!deck) {
     res.status(404).json({ error: "Deck not found" });
+    return;
+  }
+
+  if (!canAccessDeck(deck, req)) {
+    res.status(403).json({ error: "Forbidden" });
     return;
   }
 
