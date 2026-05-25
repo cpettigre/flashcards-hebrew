@@ -10,6 +10,9 @@ import {
   ListPlus,
   Check,
   ArrowLeft,
+  ChevronUp,
+  ChevronDown,
+  ChevronsUpDown,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -703,10 +706,30 @@ function MyListsPanel() {
   );
 }
 
+type SortField = "infinitive" | "meaning" | "binyan";
+type SortDir = "asc" | "desc";
+
+function SortIcon({ field, sort, sortDir }: { field: SortField; sort: SortField; sortDir: SortDir }) {
+  if (sort !== field) return <ChevronsUpDown className="w-3 h-3 ml-1 opacity-40" />;
+  return sortDir === "asc"
+    ? <ChevronUp className="w-3 h-3 ml-1" />
+    : <ChevronDown className="w-3 h-3 ml-1" />;
+}
+
+const PAGE_SIZE_OPTIONS = [
+  { label: "25", value: 25 },
+  { label: "50", value: 50 },
+  { label: "100", value: 100 },
+  { label: "All", value: 0 },
+];
+
 export function Verbs() {
   const [search, setSearch] = useState("");
   const [binyan, setBinyan] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [sort, setSort] = useState<SortField>("infinitive");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [selectedVerbId, setSelectedVerbId] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [view, setView] = useState<ViewMode>("table");
@@ -717,7 +740,9 @@ export function Verbs() {
     search: deferredSearch || undefined,
     binyan: binyan === "all" ? undefined : binyan,
     page,
-    pageSize: 50,
+    pageSize,
+    sort,
+    sortDir,
   };
   const { data, isLoading } = useListVerbs(verbParams, {
     query: { queryKey: getListVerbsQueryKey(verbParams), enabled: view === "table" },
@@ -733,12 +758,30 @@ export function Verbs() {
     setPage(1);
   };
 
+  const handlePageSizeChange = (value: string) => {
+    setPageSize(Number(value));
+    setPage(1);
+  };
+
+  const handleSortClick = (field: SortField) => {
+    if (sort === field) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSort(field);
+      setSortDir("asc");
+    }
+    setPage(1);
+  };
+
   const handleRowClick = (verbId: number) => {
     setSelectedVerbId(verbId);
     setDetailOpen(true);
   };
 
-  const totalPages = data ? Math.ceil(data.total / data.pageSize) : 0;
+  const effectivePageSize = pageSize === 0 ? (data?.total ?? 0) : pageSize;
+  const totalPages = pageSize === 0 ? 1 : data ? Math.ceil(data.total / pageSize) : 0;
+  const rangeStart = data && data.items.length > 0 ? (page - 1) * effectivePageSize + 1 : 0;
+  const rangeEnd = data ? (page - 1) * effectivePageSize + data.items.length : 0;
 
   return (
     <Layout>
@@ -802,6 +845,18 @@ export function Verbs() {
                   ))}
                 </SelectContent>
               </Select>
+              <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
+                <SelectTrigger className="w-28">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={String(opt.value)}>
+                      {opt.label} per page
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {isLoading ? (
@@ -827,17 +882,42 @@ export function Verbs() {
             ) : (
               <>
                 <div className="text-sm text-muted-foreground">
-                  {data.total} {data.total === 1 ? "verb" : "verbs"}
+                  Showing {rangeStart}–{rangeEnd} of {data.total} {data.total === 1 ? "verb" : "verbs"}
                   {(search || binyan !== "all") && " matching"}
                 </div>
                 <div className="border rounded-lg overflow-hidden">
                   <table className="w-full">
                     <thead className="bg-muted/50">
                       <tr>
-                        <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5" dir="rtl">Infinitive</th>
+                        <th
+                          className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5 cursor-pointer hover:text-foreground select-none"
+                          dir="rtl"
+                          onClick={() => handleSortClick("infinitive")}
+                        >
+                          <span className="inline-flex items-center justify-end w-full">
+                            Infinitive
+                            <SortIcon field="infinitive" sort={sort} sortDir={sortDir} />
+                          </span>
+                        </th>
                         <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5" dir="rtl">Root</th>
-                        <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Meaning</th>
-                        <th className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5">Binyan</th>
+                        <th
+                          className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5 cursor-pointer hover:text-foreground select-none"
+                          onClick={() => handleSortClick("meaning")}
+                        >
+                          <span className="inline-flex items-center">
+                            Meaning
+                            <SortIcon field="meaning" sort={sort} sortDir={sortDir} />
+                          </span>
+                        </th>
+                        <th
+                          className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5 cursor-pointer hover:text-foreground select-none"
+                          onClick={() => handleSortClick("binyan")}
+                        >
+                          <span className="inline-flex items-center">
+                            Binyan
+                            <SortIcon field="binyan" sort={sort} sortDir={sortDir} />
+                          </span>
+                        </th>
                         <th className="w-10 px-2 py-2.5"></th>
                       </tr>
                     </thead>

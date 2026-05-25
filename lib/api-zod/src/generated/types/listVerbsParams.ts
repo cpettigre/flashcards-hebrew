@@ -11,4 +11,6 @@ export type ListVerbsParams = {
   binyan?: string;
   page?: number;
   pageSize?: number;
+  sort?: "infinitive" | "meaning" | "binyan";
+  sortDir?: "asc" | "desc";
 };
