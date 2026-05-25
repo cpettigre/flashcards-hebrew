@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 
+import { useToast } from "@/hooks/use-toast";
+
 import {
   useListVerbs,
   useGetVerb,
@@ -232,6 +234,7 @@ function VerbDetailModal({
 function AddToListButton({ verbId, compact = false }: { verbId: number; compact?: boolean }) {
   const { isAuthenticated, isLoading, login } = useAuth();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [newListName, setNewListName] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -241,17 +244,37 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
   const addVerb = useAddVerbToPracticeList();
 
   const handleAddToList = useCallback(
-    (listId: number) => {
+    (listId: number, listName: string) => {
       addVerb.mutate(
         { id: listId, data: { verbId } },
         {
-          onSuccess: () => {
+          onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: getListPracticeListVerbsQueryKey(listId) });
+            const alreadyExists = (data as unknown as Record<string, unknown>)?.alreadyExists === true;
+            if (alreadyExists) {
+              toast({
+                title: "Already in list",
+                description: `This verb is already in "${listName}".`,
+              });
+            } else {
+              toast({
+                title: "Added to list",
+                description: `Verb added to "${listName}".`,
+              });
+            }
+            setOpen(false);
+          },
+          onError: () => {
+            toast({
+              title: "Error",
+              description: "Failed to add verb to list. Please try again.",
+              variant: "destructive",
+            });
           },
         },
       );
     },
-    [addVerb, verbId, queryClient],
+    [addVerb, verbId, queryClient, toast],
   );
 
   const handleCreateList = useCallback(() => {
@@ -268,13 +291,32 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
             {
               onSuccess: () => {
                 queryClient.invalidateQueries({ queryKey: getListPracticeListVerbsQueryKey(created.id) });
+                toast({
+                  title: "Added to list",
+                  description: `Verb added to "${created.name}".`,
+                });
+                setOpen(false);
+              },
+              onError: () => {
+                toast({
+                  title: "Error",
+                  description: "List created, but failed to add verb. Please try again.",
+                  variant: "destructive",
+                });
               },
             },
           );
         },
+        onError: () => {
+          toast({
+            title: "Error",
+            description: "Failed to create list. Please try again.",
+            variant: "destructive",
+          });
+        },
       },
     );
-  }, [createList, addVerb, newListName, verbId, queryClient]);
+  }, [createList, addVerb, newListName, verbId, queryClient, toast]);
 
   if (isLoading) {
     if (compact) {
@@ -326,7 +368,7 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
             <button
               key={list.id}
               className="w-full flex items-center justify-between px-2 py-1.5 rounded text-sm hover:bg-muted transition-colors text-left"
-              onClick={() => handleAddToList(list.id)}
+              onClick={() => handleAddToList(list.id, list.name)}
             >
               <span>{list.name}</span>
               <Plus className="w-3.5 h-3.5 text-muted-foreground" />
@@ -369,6 +411,7 @@ function AddToListButton({ verbId, compact = false }: { verbId: number; compact?
 function MyListsPanel() {
   const { isAuthenticated, login } = useAuth();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [selectedListId, setSelectedListId] = useState<number | null>(null);
   const [newListName, setNewListName] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -404,22 +447,45 @@ function MyListsPanel() {
     createList.mutate(
       { data: { name: newListName.trim() } },
       {
-        onSuccess: () => {
+        onSuccess: (created) => {
           queryClient.invalidateQueries({ queryKey: getListPracticeListsQueryKey() });
           setNewListName("");
           setShowCreate(false);
+          toast({
+            title: "List created",
+            description: `"${created.name}" has been created.`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: "Error",
+            description: "Failed to create list. Please try again.",
+            variant: "destructive",
+          });
         },
       },
     );
   };
 
   const handleDeleteList = (listId: number) => {
+    const list = lists?.find((l) => l.id === listId);
     deleteList.mutate(
       { id: listId },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListPracticeListsQueryKey() });
           if (selectedListId === listId) setSelectedListId(null);
+          toast({
+            title: "List deleted",
+            description: list ? `"${list.name}" has been deleted.` : "The list has been deleted.",
+          });
+        },
+        onError: () => {
+          toast({
+            title: "Error",
+            description: "Failed to delete list. Please try again.",
+            variant: "destructive",
+          });
         },
       },
     );
@@ -432,6 +498,17 @@ function MyListsPanel() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListPracticeListVerbsQueryKey(selectedListId) });
+          toast({
+            title: "Verb removed",
+            description: "The verb has been removed from this list.",
+          });
+        },
+        onError: () => {
+          toast({
+            title: "Error",
+            description: "Failed to remove verb. Please try again.",
+            variant: "destructive",
+          });
         },
       },
     );

@@ -191,7 +191,7 @@ router.post("/practice-lists/:id/verbs", async (req, res): Promise<void> => {
         ),
       )
       .limit(1);
-    res.status(201).json(existing);
+    res.status(200).json({ ...existing, alreadyExists: true });
     return;
   }
 
