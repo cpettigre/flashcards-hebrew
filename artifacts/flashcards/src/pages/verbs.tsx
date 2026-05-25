@@ -89,6 +89,42 @@ function ConjRow({ label, cells }: { label: string; cells: (string | null | unde
   );
 }
 
+function VerbListMemberships({ verbId, dialogOpen }: { verbId: number; dialogOpen: boolean }) {
+  const { isAuthenticated } = useAuth();
+  const { data: lists } = useListPracticeLists({
+    query: { queryKey: getListPracticeListsQueryKey(), enabled: isAuthenticated && dialogOpen },
+  });
+
+  const listVerbQueries = useQueries({
+    queries: (lists ?? []).map((list) =>
+      getListPracticeListVerbsQueryOptions(list.id, {
+        query: { enabled: isAuthenticated && dialogOpen },
+      }),
+    ),
+  });
+
+  const memberLists = (lists ?? []).filter((_, i) =>
+    listVerbQueries[i]?.data?.some((v) => v.id === verbId),
+  );
+
+  if (!isAuthenticated || memberLists.length === 0) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+      <span className="text-xs text-muted-foreground">In:</span>
+      {memberLists.map((list) => (
+        <span
+          key={list.id}
+          className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium"
+        >
+          <BookMarked className="w-3 h-3" />
+          {list.name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function VerbDetailModal({
   verbId,
   open,
@@ -127,6 +163,8 @@ function VerbDetailModal({
                 שורש: {verb.root}
               </p>
             </DialogHeader>
+
+            <VerbListMemberships verbId={verb.id} dialogOpen={open} />
 
             <AddToListButton verbId={verb.id} verb={verb} />
 
