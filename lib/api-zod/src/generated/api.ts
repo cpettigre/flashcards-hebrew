@@ -77,7 +77,7 @@ export const CreateCardBody = zod.object({
  */
 export const listVerbsQueryPageDefault = 1;
 export const listVerbsQueryPageSizeDefault = 50;
-export const listVerbsQuerySortDefault = `infinitive`;
+export const listVerbsQuerySortDefault = `root`;
 export const listVerbsQuerySortDirDefault = `asc`;
 
 export const ListVerbsQueryParams = zod.object({
@@ -85,7 +85,9 @@ export const ListVerbsQueryParams = zod.object({
   binyan: zod.coerce.string().optional(),
   page: zod.coerce.number().default(listVerbsQueryPageDefault),
   pageSize: zod.coerce.number().default(listVerbsQueryPageSizeDefault),
-  sort: zod.enum(["infinitive", "meaning", "binyan"]).default(listVerbsQuerySortDefault),
+  sort: zod
+    .enum(["root", "infinitive", "meaning", "binyan"])
+    .default(listVerbsQuerySortDefault),
   sortDir: zod.enum(["asc", "desc"]).default(listVerbsQuerySortDirDefault),
 });
 

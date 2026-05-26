@@ -21,6 +21,8 @@ export * from "./errorEnvelope";
 export * from "./handleBrowserLoginCallbackParams";
 export * from "./healthStatus";
 export * from "./listVerbsParams";
+export * from "./listVerbsSort";
+export * from "./listVerbsSortDir";
 export * from "./logoutSuccess";
 export * from "./mobileTokenExchangeRequest";
 export * from "./mobileTokenExchangeSuccess";

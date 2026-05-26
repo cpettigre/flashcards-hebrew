@@ -36,6 +36,7 @@ router.get("/verbs", async (req, res): Promise<void> => {
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
   const sortColumn =
+    sort === "root" ? verbsTable.root :
     sort === "meaning" ? verbsTable.meaning :
     sort === "binyan" ? verbsTable.binyan :
     verbsTable.infinitivePlain;

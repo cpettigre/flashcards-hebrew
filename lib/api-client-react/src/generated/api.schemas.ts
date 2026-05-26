@@ -255,7 +255,26 @@ export type ListVerbsParams = {
   binyan?: string;
   page?: number;
   pageSize?: number;
+  sort?: ListVerbsSort;
+  sortDir?: ListVerbsSortDir;
 };
+
+export type ListVerbsSort = (typeof ListVerbsSort)[keyof typeof ListVerbsSort];
+
+export const ListVerbsSort = {
+  root: "root",
+  infinitive: "infinitive",
+  meaning: "meaning",
+  binyan: "binyan",
+} as const;
+
+export type ListVerbsSortDir =
+  (typeof ListVerbsSortDir)[keyof typeof ListVerbsSortDir];
+
+export const ListVerbsSortDir = {
+  asc: "asc",
+  desc: "desc",
+} as const;
 
 export type BeginBrowserLoginParams = {
   /**

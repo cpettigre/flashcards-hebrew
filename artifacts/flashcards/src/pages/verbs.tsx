@@ -809,7 +809,7 @@ function MyListsPanel() {
   );
 }
 
-type SortField = "infinitive" | "meaning" | "binyan";
+type SortField = "root" | "infinitive" | "meaning" | "binyan";
 type SortDir = "asc" | "desc";
 
 function SortIcon({ field, sort, sortDir }: { field: SortField; sort: SortField; sortDir: SortDir }) {
@@ -831,7 +831,7 @@ export function Verbs() {
   const [binyan, setBinyan] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
-  const [sort, setSort] = useState<SortField>("infinitive");
+  const [sort, setSort] = useState<SortField>("root");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [selectedVerbId, setSelectedVerbId] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -1002,7 +1002,16 @@ export function Verbs() {
                             <SortIcon field="infinitive" sort={sort} sortDir={sortDir} />
                           </span>
                         </th>
-                        <th className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5" dir="rtl">Root</th>
+                        <th
+                          className="text-right text-xs font-semibold text-muted-foreground px-4 py-2.5 cursor-pointer hover:text-foreground select-none"
+                          dir="rtl"
+                          onClick={() => handleSortClick("root")}
+                        >
+                          <span className="inline-flex items-center justify-end w-full">
+                            Root
+                            <SortIcon field="root" sort={sort} sortDir={sortDir} />
+                          </span>
+                        </th>
                         <th
                           className="text-left text-xs font-semibold text-muted-foreground px-4 py-2.5 cursor-pointer hover:text-foreground select-none"
                           onClick={() => handleSortClick("meaning")}

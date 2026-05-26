@@ -5,12 +5,14 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ListVerbsSort } from "./listVerbsSort";
+import type { ListVerbsSortDir } from "./listVerbsSortDir";
 
 export type ListVerbsParams = {
   search?: string;
   binyan?: string;
   page?: number;
   pageSize?: number;
-  sort?: "infinitive" | "meaning" | "binyan";
-  sortDir?: "asc" | "desc";
+  sort?: ListVerbsSort;
+  sortDir?: ListVerbsSortDir;
 };

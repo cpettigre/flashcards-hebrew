@@ -157,8 +157,8 @@ paths:
           required: false
           schema:
             type: string
-            enum: [infinitive, meaning, binyan]
-            default: infinitive
+            enum: [root, infinitive, meaning, binyan]
+            default: root
         - name: sortDir
           in: query
           required: false
