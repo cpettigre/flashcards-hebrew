@@ -355,6 +355,40 @@ paths:
         "404":
           description: Not found
 
+  /fill-in-blank:
+    get:
+      operationId: getFillInBlankExercises
+      tags: [verbs]
+      summary: Get fill-in-the-blank exercises
+      description: Returns a set of fill-in-the-blank exercises, optionally from a specific practice list. Sentences are AI-generated and cached.
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: listId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: count
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: List of fill-in-the-blank exercises
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FillInBlankExercise"
+        "400":
+          description: Invalid input
+        "404":
+          description: Practice list not found
+
   /auth/user:
     get:
       tags: [Auth]
@@ -803,6 +837,25 @@ components:
         success:
           type: boolean
           const: true
+    FillInBlankExercise:
+      type: object
+      required: [verbId, root, binyan, conjugationKey, formLabel, sentence, answer]
+      properties:
+        verbId:
+          type: integer
+        root:
+          type: string
+        binyan:
+          type: string
+        conjugationKey:
+          type: string
+        formLabel:
+          type: string
+        sentence:
+          type: string
+        answer:
+          type: string
+
     ErrorEnvelope:
       type: object
       required: [error]

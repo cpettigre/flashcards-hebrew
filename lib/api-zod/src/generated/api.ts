@@ -284,6 +284,37 @@ export const RemoveVerbFromPracticeListHeader = zod.object({
 });
 
 /**
+ * Returns a set of fill-in-the-blank exercises, optionally from a specific practice list. Sentences are AI-generated and cached.
+ * @summary Get fill-in-the-blank exercises
+ */
+export const getFillInBlankExercisesQueryCountDefault = 10;
+
+export const GetFillInBlankExercisesQueryParams = zod.object({
+  listId: zod.coerce.number().optional(),
+  count: zod.coerce.number().default(getFillInBlankExercisesQueryCountDefault),
+});
+
+export const GetFillInBlankExercisesHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const GetFillInBlankExercisesResponseItem = zod.object({
+  verbId: zod.number(),
+  root: zod.string(),
+  binyan: zod.string(),
+  conjugationKey: zod.string(),
+  formLabel: zod.string(),
+  sentence: zod.string(),
+  answer: zod.string(),
+});
+export const GetFillInBlankExercisesResponse = zod.array(
+  GetFillInBlankExercisesResponseItem,
+);
+
+/**
  * @summary Get the currently authenticated user
  */
 export const GetCurrentAuthUserHeader = zod.object({

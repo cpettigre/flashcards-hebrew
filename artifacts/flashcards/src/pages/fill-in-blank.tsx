@@ -1,0 +1,467 @@
+import { useState } from "react";
+import { Link } from "wouter";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  ChevronRight,
+  Loader2,
+  PenLine,
+} from "lucide-react";
+import {
+  useGetFillInBlankExercises,
+  getGetFillInBlankExercisesQueryKey,
+  useListPracticeLists,
+  getListPracticeListsQueryKey,
+  type FillInBlankExercise,
+} from "@workspace/api-client-react";
+import { useAuth } from "@workspace/replit-auth-web";
+import { Layout } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const BINYAN_COLORS: Record<string, string> = {
+  "PA'AL": "bg-blue-100 text-blue-800 border-blue-200",
+  "PI'EL": "bg-purple-100 text-purple-800 border-purple-200",
+  "HIF'IL": "bg-green-100 text-green-800 border-green-200",
+  "NIF'AL": "bg-amber-100 text-amber-800 border-amber-200",
+  "HITPA'EL": "bg-rose-100 text-rose-800 border-rose-200",
+  "PU'AL": "bg-cyan-100 text-cyan-800 border-cyan-200",
+  "HUF'AL": "bg-orange-100 text-orange-800 border-orange-200",
+};
+
+const COUNT_OPTIONS = [5, 10, 15, 20];
+
+type SessionConfig = {
+  listId: number | undefined;
+  count: number;
+};
+
+type ExerciseResult = {
+  exercise: FillInBlankExercise;
+  userAnswer: string;
+  correct: boolean;
+};
+
+function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) {
+  const { isAuthenticated } = useAuth();
+  const [listId, setListId] = useState<number | undefined>(undefined);
+  const [count, setCount] = useState(10);
+
+  const { data: lists } = useListPracticeLists({
+    query: { queryKey: getListPracticeListsQueryKey(), enabled: isAuthenticated },
+  });
+
+  return (
+    <div className="max-w-md mx-auto mt-12 space-y-8">
+      <div className="text-center space-y-2">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-2">
+          <PenLine className="w-7 h-7 text-primary" />
+        </div>
+        <h2 className="text-2xl font-serif">Fill in the Blank</h2>
+        <p className="text-muted-foreground text-sm">
+          Read a Hebrew sentence and type the missing verb form.
+        </p>
+      </div>
+
+      <div className="space-y-4 border rounded-xl p-5 bg-card">
+        {isAuthenticated && lists && lists.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Source</label>
+            <Select
+              value={listId === undefined ? "all" : String(listId)}
+              onValueChange={(v) => setListId(v === "all" ? undefined : Number(v))}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All verbs</SelectItem>
+                {lists.map((list) => (
+                  <SelectItem key={list.id} value={String(list.id)}>
+                    {list.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">Number of questions</label>
+          <Select value={String(count)} onValueChange={(v) => setCount(Number(v))}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {COUNT_OPTIONS.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n} questions
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Button className="w-full gap-2" size="lg" onClick={() => onStart({ listId, count })}>
+        Start Practice
+        <ChevronRight className="w-4 h-4" />
+      </Button>
+    </div>
+  );
+}
+
+function ExerciseScreen({
+  config,
+  onComplete,
+}: {
+  config: SessionConfig;
+  onComplete: (results: ExerciseResult[]) => void;
+}) {
+  const [input, setInput] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [results, setResults] = useState<ExerciseResult[]>([]);
+
+  const { data: exercises, isLoading, isError } = useGetFillInBlankExercises(
+    { listId: config.listId, count: config.count },
+    {
+      query: {
+        queryKey: getGetFillInBlankExercisesQueryKey({
+          listId: config.listId,
+          count: config.count,
+        }),
+      },
+    },
+  );
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-32 gap-4">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-muted-foreground text-sm">Generating sentences with AI…</p>
+      </div>
+    );
+  }
+
+  if (isError || !exercises || exercises.length === 0) {
+    return (
+      <div className="text-center py-24 space-y-4">
+        <p className="text-muted-foreground">
+          {exercises?.length === 0
+            ? "No verbs available in this list."
+            : "Failed to load exercises. Please try again."}
+        </p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  const exercise = exercises[currentIndex];
+  const total = exercises.length;
+
+  const normalise = (s: string) => s.trim().replace(/[^\u05D0-\u05EAa-zA-Z0-9]/g, "").toLowerCase();
+  const isCorrect = normalise(input) === normalise(exercise.answer);
+
+  const handleSubmit = () => {
+    if (!input.trim()) return;
+    setSubmitted(true);
+  };
+
+  const handleNext = () => {
+    const newResults = [
+      ...results,
+      { exercise, userAnswer: input.trim(), correct: isCorrect },
+    ];
+    if (currentIndex + 1 >= total) {
+      onComplete(newResults);
+    } else {
+      setResults(newResults);
+      setCurrentIndex((i) => i + 1);
+      setInput("");
+      setSubmitted(false);
+    }
+  };
+
+  const parts = exercise.sentence.split("_______");
+  const before = parts[0] ?? "";
+  const after = parts[1] ?? "";
+
+  return (
+    <div className="max-w-xl mx-auto space-y-6">
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span>
+          Question {currentIndex + 1} of {total}
+        </span>
+        <span>
+          {results.filter((r) => r.correct).length} correct so far
+        </span>
+      </div>
+
+      <div className="w-full bg-muted rounded-full h-1.5">
+        <div
+          className="bg-primary h-1.5 rounded-full transition-all"
+          style={{ width: `${((currentIndex) / total) * 100}%` }}
+        />
+      </div>
+
+      <div className="border rounded-xl p-6 space-y-5 bg-card">
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-xs text-muted-foreground font-mono" dir="rtl">
+            {exercise.root}
+          </span>
+          <span
+            className={`text-xs px-2 py-0.5 rounded-full border font-medium ${BINYAN_COLORS[exercise.binyan] ?? "bg-secondary"}`}
+          >
+            {exercise.binyan}
+          </span>
+          <span className="text-xs text-muted-foreground">{exercise.formLabel}</span>
+        </div>
+
+        <div
+          className="text-2xl leading-relaxed text-right font-serif"
+          dir="rtl"
+        >
+          {before}
+          {submitted ? (
+            <span
+              className={`inline-block px-1 rounded font-bold ${
+                isCorrect
+                  ? "bg-green-100 text-green-800"
+                  : "bg-red-100 text-red-800 line-through"
+              }`}
+            >
+              {exercise.answer}
+            </span>
+          ) : (
+            <span className="inline-block w-28 border-b-2 border-primary align-bottom mx-1" />
+          )}
+          {after}
+        </div>
+
+        {submitted && !isCorrect && (
+          <div className="text-right text-sm text-muted-foreground" dir="rtl">
+            You wrote:{" "}
+            <span className="font-mono text-destructive">{input.trim()}</span>
+          </div>
+        )}
+      </div>
+
+      {!submitted ? (
+        <div className="space-y-3">
+          <Input
+            dir="rtl"
+            className="text-right text-lg font-mono h-12"
+            placeholder="Type the missing verb…"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSubmit();
+            }}
+            autoFocus
+          />
+          <Button
+            className="w-full"
+            onClick={handleSubmit}
+            disabled={!input.trim()}
+          >
+            Check Answer
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div
+            className={`flex items-center gap-3 p-4 rounded-lg border ${
+              isCorrect
+                ? "bg-green-50 border-green-200 text-green-800"
+                : "bg-red-50 border-red-200 text-red-800"
+            }`}
+          >
+            {isCorrect ? (
+              <CheckCircle2 className="w-5 h-5 shrink-0" />
+            ) : (
+              <XCircle className="w-5 h-5 shrink-0" />
+            )}
+            <div className="flex-1">
+              <p className="font-medium">
+                {isCorrect ? "Correct!" : "Not quite"}
+              </p>
+              {!isCorrect && (
+                <p className="text-sm mt-0.5">
+                  The correct form is{" "}
+                  <span className="font-mono font-bold" dir="rtl">
+                    {exercise.answer}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+          <Button className="w-full gap-2" onClick={handleNext}>
+            {currentIndex + 1 < total ? (
+              <>
+                Next <ChevronRight className="w-4 h-4" />
+              </>
+            ) : (
+              "See Results"
+            )}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResultsScreen({
+  results,
+  onReplay,
+}: {
+  results: ExerciseResult[];
+  onReplay: () => void;
+}) {
+  const correct = results.filter((r) => r.correct).length;
+  const total = results.length;
+  const pct = Math.round((correct / total) * 100);
+
+  return (
+    <div className="max-w-xl mx-auto space-y-6">
+      <div className="text-center space-y-2 py-4">
+        <div
+          className={`text-5xl font-bold ${
+            pct >= 80
+              ? "text-green-600"
+              : pct >= 50
+              ? "text-amber-600"
+              : "text-red-600"
+          }`}
+        >
+          {correct}/{total}
+        </div>
+        <p className="text-muted-foreground">
+          {pct}% correct
+          {pct === 100
+            ? " — perfect score! 🎉"
+            : pct >= 80
+            ? " — great work!"
+            : pct >= 50
+            ? " — keep practising!"
+            : " — review the verbs and try again."}
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {results.map((r, i) => (
+          <div
+            key={i}
+            className={`flex items-start gap-3 p-3 rounded-lg border text-sm ${
+              r.correct
+                ? "bg-green-50 border-green-100"
+                : "bg-red-50 border-red-100"
+            }`}
+          >
+            {r.correct ? (
+              <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 shrink-0" />
+            ) : (
+              <XCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <span className="text-xs text-muted-foreground font-mono" dir="rtl">
+                  {r.exercise.root}
+                </span>
+                <span className="text-xs text-muted-foreground">{r.exercise.formLabel}</span>
+              </div>
+              <div className="text-right font-serif" dir="rtl">
+                {r.exercise.sentence.replace("_______", r.exercise.answer)}
+              </div>
+              {!r.correct && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  You wrote:{" "}
+                  <span className="font-mono text-red-700" dir="rtl">
+                    {r.userAnswer}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-3">
+        <Button variant="outline" className="flex-1 gap-2" onClick={onReplay}>
+          <RotateCcw className="w-4 h-4" />
+          Play Again
+        </Button>
+        <Link href="/verbs" className="flex-1">
+          <Button variant="outline" className="w-full">
+            Back to Verbs
+          </Button>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+type Stage = "setup" | "exercise" | "results";
+
+export function FillInBlank() {
+  const [stage, setStage] = useState<Stage>("setup");
+  const [config, setConfig] = useState<SessionConfig>({ listId: undefined, count: 10 });
+  const [results, setResults] = useState<ExerciseResult[]>([]);
+  const [sessionKey, setSessionKey] = useState(0);
+
+  const handleStart = (c: SessionConfig) => {
+    setConfig(c);
+    setSessionKey((k) => k + 1);
+    setStage("exercise");
+  };
+
+  const handleComplete = (r: ExerciseResult[]) => {
+    setResults(r);
+    setStage("results");
+  };
+
+  const handleReplay = () => {
+    setStage("setup");
+  };
+
+  return (
+    <Layout>
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <Link href="/verbs">
+            <Button variant="ghost" size="sm" className="gap-1.5">
+              <ArrowLeft className="w-4 h-4" />
+              Verbs
+            </Button>
+          </Link>
+          {stage !== "setup" && (
+            <span className="text-muted-foreground text-sm">Fill in the Blank</span>
+          )}
+        </div>
+
+        {stage === "setup" && <SetupScreen onStart={handleStart} />}
+        {stage === "exercise" && (
+          <ExerciseScreen
+            key={sessionKey}
+            config={config}
+            onComplete={handleComplete}
+          />
+        )}
+        {stage === "results" && (
+          <ResultsScreen results={results} onReplay={handleReplay} />
+        )}
+      </div>
+    </Layout>
+  );
+}

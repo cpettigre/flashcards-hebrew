@@ -241,6 +241,16 @@ export const LogoutSuccessValue = {
 } as const;
 export type LogoutSuccess = typeof LogoutSuccessValue;
 
+export interface FillInBlankExercise {
+  verbId: number;
+  root: string;
+  binyan: string;
+  conjugationKey: string;
+  formLabel: string;
+  sentence: string;
+  answer: string;
+}
+
 export interface ErrorEnvelope {
   error: string;
 }
@@ -275,6 +285,11 @@ export const ListVerbsSortDir = {
   asc: "asc",
   desc: "desc",
 } as const;
+
+export type GetFillInBlankExercisesParams = {
+  listId?: number;
+  count?: number;
+};
 
 export type BeginBrowserLoginParams = {
   /**

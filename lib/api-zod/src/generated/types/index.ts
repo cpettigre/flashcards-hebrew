@@ -18,6 +18,8 @@ export * from "./deckDirection";
 export * from "./deckInput";
 export * from "./deckInputDirection";
 export * from "./errorEnvelope";
+export * from "./fillInBlankExercise";
+export * from "./getFillInBlankExercisesParams";
 export * from "./handleBrowserLoginCallbackParams";
 export * from "./healthStatus";
 export * from "./listVerbsParams";

@@ -13,6 +13,7 @@ import {
   ChevronUp,
   ChevronDown,
   ChevronsUpDown,
+  PenLine,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -896,7 +897,7 @@ export function Verbs() {
               Browse and study 201 Hebrew verbs with full conjugation tables.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button
               variant={view === "table" ? "default" : "outline"}
               size="sm"
@@ -914,6 +915,12 @@ export function Verbs() {
               <BookMarked className="w-3.5 h-3.5" />
               My Lists
             </Button>
+            <Link href="/verbs/fill-in">
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <PenLine className="w-3.5 h-3.5" />
+                Fill in the Blank
+              </Button>
+            </Link>
           </div>
         </div>
 

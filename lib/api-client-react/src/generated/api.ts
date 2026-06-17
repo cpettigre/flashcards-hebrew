@@ -25,6 +25,8 @@ import type {
   Deck,
   DeckInput,
   ErrorEnvelope,
+  FillInBlankExercise,
+  GetFillInBlankExercisesParams,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
   ListVerbsParams,
@@ -1133,6 +1135,110 @@ export const useRemoveVerbFromPracticeList = <
 > => {
   return useMutation(getRemoveVerbFromPracticeListMutationOptions(options));
 };
+
+/**
+ * Returns a set of fill-in-the-blank exercises, optionally from a specific practice list. Sentences are AI-generated and cached.
+ * @summary Get fill-in-the-blank exercises
+ */
+export const getGetFillInBlankExercisesUrl = (
+  params?: GetFillInBlankExercisesParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/fill-in-blank?${stringifiedParams}`
+    : `/api/fill-in-blank`;
+};
+
+export const getFillInBlankExercises = async (
+  params?: GetFillInBlankExercisesParams,
+  options?: RequestInit,
+): Promise<FillInBlankExercise[]> => {
+  return customFetch<FillInBlankExercise[]>(
+    getGetFillInBlankExercisesUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetFillInBlankExercisesQueryKey = (
+  params?: GetFillInBlankExercisesParams,
+) => {
+  return [`/api/fill-in-blank`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetFillInBlankExercisesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFillInBlankExercises>>,
+  TError = ErrorType<void>,
+>(
+  params?: GetFillInBlankExercisesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFillInBlankExercises>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetFillInBlankExercisesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFillInBlankExercises>>
+  > = ({ signal }) =>
+    getFillInBlankExercises(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFillInBlankExercises>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFillInBlankExercisesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFillInBlankExercises>>
+>;
+export type GetFillInBlankExercisesQueryError = ErrorType<void>;
+
+/**
+ * @summary Get fill-in-the-blank exercises
+ */
+
+export function useGetFillInBlankExercises<
+  TData = Awaited<ReturnType<typeof getFillInBlankExercises>>,
+  TError = ErrorType<void>,
+>(
+  params?: GetFillInBlankExercisesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFillInBlankExercises>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFillInBlankExercisesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get the currently authenticated user
