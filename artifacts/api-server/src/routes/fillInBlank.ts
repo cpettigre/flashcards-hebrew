@@ -87,30 +87,50 @@ async function generateSentence(
   answer: string,
 ): Promise<string> {
   const formLabel = FORM_LABELS[conjugationKey] ?? conjugationKey;
+  const verbDesc = verb.infinitivePlain
+    ? `"${verb.infinitivePlain}" (${verb.meaning})`
+    : `"${verb.meaning}" (root: ${verb.root}, binyan: ${verb.binyan})`;
+
   const prompt = `You are helping a student learn Hebrew verb conjugations.
 
-Write a short, natural Hebrew sentence (5–10 words) that uses the verb "${verb.infinitivePlain}" (meaning: "${verb.meaning}", root: ${verb.root}, binyan: ${verb.binyan}) in the form: ${formLabel} (${answer}).
+Write a short, natural Hebrew sentence (4–8 words) that uses the Hebrew verb meaning "${verb.meaning}" (root: ${verb.root}, binyan: ${verb.binyan}) conjugated as: ${formLabel} — the answer form is: ${answer}.
 
 Rules:
-- Replace the conjugated verb in the sentence with exactly seven underscores: _______
-- The sentence must read naturally without the blank — the surrounding words must make grammatical sense
+- The sentence MUST contain the exact Hebrew string "_______" (seven underscores) as a placeholder for the conjugated verb
+- Build the sentence so ${answer} fits naturally in place of _______
 - Use simple, everyday vocabulary
-- Return ONLY the Hebrew sentence with the blank. No transliteration, no translation, no explanation.
+- Return ONLY the Hebrew sentence with _______. Nothing else — no English, no vowel guides, no explanation.
 
-Example output format: הוא _______ את הספר`;
+Example: הוא _______ את הספר`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    max_completion_tokens: 100,
+    model: "gpt-5-mini",
+    max_completion_tokens: 1024,
     messages: [{ role: "user", content: prompt }],
-    temperature: 0.8,
   });
 
-  const sentence = response.choices[0]?.message?.content?.trim() ?? "";
-  if (!sentence.includes("_______")) {
-    return `הוא _______ (${verb.meaning})`;
+  const raw = response.choices[0]?.message?.content?.trim() ?? "";
+  // Accept any run of 3+ underscores and normalise to exactly 7
+  const normalised = raw.replace(/_{3,}/g, "_______");
+  if (!normalised.includes("_______")) {
+    throw new Error(`Model returned sentence without blank: ${raw}`);
   }
-  return sentence;
+  return normalised;
+}
+
+async function generateSentenceFallback(verb: Verb, answer: string): Promise<string> {
+  const response = await openai.chat.completions.create({
+    model: "gpt-5-mini",
+    max_completion_tokens: 1024,
+    messages: [{
+      role: "user",
+      content: `Write one short Hebrew sentence (4–6 words) where the word "${answer}" is replaced by "_______". Return ONLY the Hebrew sentence with _______.`,
+    }],
+  });
+  const raw = response.choices[0]?.message?.content?.trim() ?? "";
+  const normalised = raw.replace(/_{3,}/g, "_______");
+  if (!normalised.includes("_______")) throw new Error("no blank in fallback");
+  return normalised;
 }
 
 function pickRandomConjugationKey(verb: Verb): { key: string; answer: string } | null {
@@ -230,7 +250,12 @@ router.get("/fill-in-blank", async (req, res): Promise<void> => {
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           console.error("OpenAI sentence generation failed:", message);
-          sentence = `_______ — ${verb.meaning} [${FORM_LABELS[key] ?? key}]`;
+          // Retry once with a simpler prompt
+          try {
+            sentence = await generateSentenceFallback(verb, answer);
+          } catch {
+            sentence = `_______ — ${verb.meaning} [${FORM_LABELS[key] ?? key}]`;
+          }
         }
       }
 
