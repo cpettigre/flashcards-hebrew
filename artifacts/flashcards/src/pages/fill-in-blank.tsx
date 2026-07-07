@@ -84,6 +84,23 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
 
   const userLists = isAuthenticated && lists ? lists : [];
 
+  // Logged-out users may only practise a binyan list (no "All verbs", no
+  // personal lists) and only the default tenses (no passive). We derive the
+  // effective values on every render so the UI is always valid regardless of
+  // when auth resolves.
+  const tenseOptions = isAuthenticated
+    ? TENSE_OPTIONS
+    : TENSE_OPTIONS.filter((t) => DEFAULT_TENSES.includes(t.id));
+
+  const effectiveSource =
+    isAuthenticated || source.startsWith("binyan:")
+      ? source
+      : `binyan:${BINYAN_LISTS[0]}`;
+
+  const effectiveTenses = isAuthenticated
+    ? tenses
+    : tenses.filter((t) => DEFAULT_TENSES.includes(t));
+
   const toggleTense = (id: string) => {
     setTenses((prev) =>
       prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id],
@@ -93,12 +110,12 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
   const handleStart = () => {
     let listId: number | undefined;
     let binyan: string | undefined;
-    if (source.startsWith("binyan:")) {
-      binyan = source.slice("binyan:".length);
-    } else if (source.startsWith("list:")) {
-      listId = Number(source.slice("list:".length));
+    if (effectiveSource.startsWith("binyan:")) {
+      binyan = effectiveSource.slice("binyan:".length);
+    } else if (effectiveSource.startsWith("list:")) {
+      listId = Number(effectiveSource.slice("list:".length));
     }
-    onStart({ listId, binyan, tenses, count });
+    onStart({ listId, binyan, tenses: effectiveTenses, count });
   };
 
   return (
@@ -116,12 +133,12 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
       <div className="space-y-5 border rounded-xl p-5 bg-card">
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Practice list</label>
-          <Select value={source} onValueChange={setSource}>
+          <Select value={effectiveSource} onValueChange={setSource}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All verbs</SelectItem>
+              {isAuthenticated && <SelectItem value="all">All verbs</SelectItem>}
               <SelectGroup>
                 <SelectLabel>By binyan</SelectLabel>
                 {BINYAN_LISTS.map((b) => (
@@ -142,12 +159,17 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
               )}
             </SelectContent>
           </Select>
+          {!isAuthenticated && (
+            <p className="text-xs text-muted-foreground">
+              Sign in to practise all verbs, your own lists, and passive tenses.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium">Tenses</label>
           <div className="flex flex-wrap gap-2">
-            {TENSE_OPTIONS.map((t) => {
+            {tenseOptions.map((t) => {
               const active = tenses.includes(t.id);
               return (
                 <button
@@ -167,7 +189,7 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
               );
             })}
           </div>
-          {tenses.length === 0 && (
+          {effectiveTenses.length === 0 && (
             <p className="text-xs text-destructive">Select at least one tense.</p>
           )}
         </div>
@@ -192,7 +214,7 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
       <Button
         className="w-full gap-2"
         size="lg"
-        disabled={tenses.length === 0}
+        disabled={effectiveTenses.length === 0}
         onClick={handleStart}
       >
         Start Practice
