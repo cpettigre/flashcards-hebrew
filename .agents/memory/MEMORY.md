@@ -1,0 +1,1 @@
+- [gpt-5 reasoning empty content](gpt5-reasoning-empty-content.md) — gpt-5.x can return empty completions; set `reasoning_effort: "minimal"` + modest tokens for fast, reliable short output.

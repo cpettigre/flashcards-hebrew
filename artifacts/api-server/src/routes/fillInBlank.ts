@@ -105,7 +105,8 @@ Example: הוא _______ את הספר`;
 
   const response = await openai.chat.completions.create({
     model: "gpt-5-mini",
-    max_completion_tokens: 1024,
+    max_completion_tokens: 512,
+    reasoning_effort: "minimal",
     messages: [{ role: "user", content: prompt }],
   });
 
@@ -121,7 +122,8 @@ Example: הוא _______ את הספר`;
 async function generateSentenceFallback(verb: Verb, answer: string): Promise<string> {
   const response = await openai.chat.completions.create({
     model: "gpt-5-mini",
-    max_completion_tokens: 1024,
+    max_completion_tokens: 512,
+    reasoning_effort: "minimal",
     messages: [{
       role: "user",
       content: `Write one short Hebrew sentence (4–6 words) where the word "${answer}" is replaced by "_______". Return ONLY the Hebrew sentence with _______.`,

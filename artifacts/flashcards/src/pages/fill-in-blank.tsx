@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import {
   ArrowLeft,
@@ -131,20 +131,54 @@ function ExerciseScreen({
   const [submitted, setSubmitted] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [results, setResults] = useState<ExerciseResult[]>([]);
+  // A per-session nonce so each new session fetches a fresh set of questions,
+  // while keeping the current session's request cached and stable.
+  const [sessionNonce] = useState(() => Date.now());
+  // Freeze the exercises for the whole session so the question never changes
+  // under the user mid-answer or mid-review (e.g. from a background refetch).
+  const [frozenExercises, setFrozenExercises] = useState<
+    FillInBlankExercise[] | null
+  >(null);
 
   const { data: exercises, isLoading, isError } = useGetFillInBlankExercises(
     { listId: config.listId, count: config.count },
     {
       query: {
-        queryKey: getGetFillInBlankExercisesQueryKey({
-          listId: config.listId,
-          count: config.count,
-        }),
+        queryKey: [
+          ...getGetFillInBlankExercisesQueryKey({
+            listId: config.listId,
+            count: config.count,
+          }),
+          sessionNonce,
+        ],
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
+        refetchOnMount: false,
       },
     },
   );
 
-  if (isLoading) {
+  useEffect(() => {
+    if (exercises && !frozenExercises) {
+      setFrozenExercises(exercises);
+    }
+  }, [exercises, frozenExercises]);
+
+  // Until the session's exercises are frozen, reflect the fetch state.
+  if (!frozenExercises) {
+    if (isError) {
+      return (
+        <div className="text-center py-24 space-y-4">
+          <p className="text-muted-foreground">
+            Failed to load exercises. Please try again.
+          </p>
+          <Button variant="outline" onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-4">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -153,23 +187,21 @@ function ExerciseScreen({
     );
   }
 
-  if (isError || !exercises || exercises.length === 0) {
+  if (frozenExercises.length === 0) {
     return (
       <div className="text-center py-24 space-y-4">
         <p className="text-muted-foreground">
-          {exercises?.length === 0
-            ? "No verbs available in this list."
-            : "Failed to load exercises. Please try again."}
+          No verbs available in this list.
         </p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          Retry
-        </Button>
+        <Link href="/verbs">
+          <Button variant="outline">Back to Verbs</Button>
+        </Link>
       </div>
     );
   }
 
-  const exercise = exercises[currentIndex];
-  const total = exercises.length;
+  const exercise = frozenExercises[currentIndex];
+  const total = frozenExercises.length;
 
   const normalise = (s: string) => s.trim().replace(/[^\u05D0-\u05EAa-zA-Z0-9]/g, "").toLowerCase();
   const isCorrect = normalise(input) === normalise(exercise.answer);
