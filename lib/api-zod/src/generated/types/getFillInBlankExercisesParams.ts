@@ -8,5 +8,13 @@
 
 export type GetFillInBlankExercisesParams = {
   listId?: number;
+  /**
+   * Restrict to a single binyan (used for the default per-binyan lists). Ignored when listId is provided.
+   */
+  binyan?: string;
+  /**
+   * Comma-separated tense groups to practise (present, past, future, imperative, passivePresent, passivePast, passiveFuture). Defaults to all tenses when omitted.
+   */
+  tenses?: string;
   count?: number;
 };

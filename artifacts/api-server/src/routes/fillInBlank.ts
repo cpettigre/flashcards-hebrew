@@ -76,8 +76,42 @@ const FORM_LABELS: Record<string, string> = {
   passiveFuture3fp: "passive future · 3rd fem. pl.",
 };
 
+const TENSE_GROUPS: Record<string, (key: string) => boolean> = {
+  present: (k) => k.startsWith("activePresent"),
+  past: (k) => k.startsWith("activePast"),
+  future: (k) => k.startsWith("activeFuture"),
+  imperative: (k) => k.startsWith("imperative"),
+  passivePresent: (k) => k.startsWith("passivePresent"),
+  passivePast: (k) => k.startsWith("passivePast"),
+  passiveFuture: (k) => k.startsWith("passiveFuture"),
+};
+
+function keysForTenses(tenses: string[] | undefined): Set<string> {
+  const groups =
+    tenses && tenses.length > 0
+      ? tenses.filter((t) => t in TENSE_GROUPS)
+      : Object.keys(TENSE_GROUPS);
+  const allowed = new Set<string>();
+  for (const key of CONJUGATION_KEYS as string[]) {
+    if (groups.some((g) => TENSE_GROUPS[g](key))) allowed.add(key);
+  }
+  return allowed;
+}
+
 const QuerySchema = z.object({
   listId: z.coerce.number().int().positive().optional(),
+  binyan: z.string().trim().min(1).optional(),
+  tenses: z
+    .string()
+    .optional()
+    .transform((v) =>
+      v
+        ? v
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean)
+        : undefined,
+    ),
   count: z.coerce.number().int().min(1).max(50).default(10),
 });
 
@@ -135,8 +169,12 @@ async function generateSentenceFallback(verb: Verb, answer: string): Promise<str
   return normalised;
 }
 
-function pickRandomConjugationKey(verb: Verb): { key: string; answer: string } | null {
+function pickRandomConjugationKey(
+  verb: Verb,
+  allowedKeys: Set<string>,
+): { key: string; answer: string } | null {
   const available = CONJUGATION_KEYS.filter((k) => {
+    if (!allowedKeys.has(k as string)) return false;
     const val = verb[k];
     return typeof val === "string" && val.length > 0;
   });
@@ -161,7 +199,8 @@ router.get("/fill-in-blank", async (req, res): Promise<void> => {
     return;
   }
 
-  const { listId, count } = parsed.data;
+  const { listId, binyan, tenses, count } = parsed.data;
+  const allowedKeys = keysForTenses(tenses);
 
   let verbIds: number[] | undefined;
 
@@ -206,18 +245,25 @@ router.get("/fill-in-blank", async (req, res): Promise<void> => {
         .select()
         .from(verbsTable)
         .where(inArray(verbsTable.id, verbIds))
-    : await db
-        .select()
-        .from(verbsTable)
-        .orderBy(sql`RANDOM()`)
-        .limit(sampleSize);
+    : binyan
+      ? await db
+          .select()
+          .from(verbsTable)
+          .where(eq(verbsTable.binyan, binyan))
+          .orderBy(sql`RANDOM()`)
+          .limit(sampleSize)
+      : await db
+          .select()
+          .from(verbsTable)
+          .orderBy(sql`RANDOM()`)
+          .limit(sampleSize);
 
   const shuffled = shuffleArray(allVerbs);
 
   const selectedPairs: Array<{ verb: Verb; key: string; answer: string }> = [];
   for (const verb of shuffled) {
     if (selectedPairs.length >= count) break;
-    const pair = pickRandomConjugationKey(verb);
+    const pair = pickRandomConjugationKey(verb, allowedKeys);
     if (pair) selectedPairs.push({ verb, key: pair.key, answer: pair.answer });
   }
 

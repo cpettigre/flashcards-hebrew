@@ -291,6 +291,18 @@ export const getFillInBlankExercisesQueryCountDefault = 10;
 
 export const GetFillInBlankExercisesQueryParams = zod.object({
   listId: zod.coerce.number().optional(),
+  binyan: zod.coerce
+    .string()
+    .optional()
+    .describe(
+      "Restrict to a single binyan (used for the default per-binyan lists). Ignored when listId is provided.",
+    ),
+  tenses: zod.coerce
+    .string()
+    .optional()
+    .describe(
+      "Comma-separated tense groups to practise (present, past, future, imperative, passivePresent, passivePast, passiveFuture). Defaults to all tenses when omitted.",
+    ),
   count: zod.coerce.number().default(getFillInBlankExercisesQueryCountDefault),
 });
 

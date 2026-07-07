@@ -23,10 +23,13 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const BINYAN_COLORS: Record<string, string> = {
   "PA'AL": "bg-blue-100 text-blue-800 border-blue-200",
@@ -40,8 +43,25 @@ const BINYAN_COLORS: Record<string, string> = {
 
 const COUNT_OPTIONS = [5, 10, 15, 20];
 
+// Default per-binyan lists (binyanim that exist in the verb library).
+const BINYAN_LISTS = ["PA'AL", "PI'EL", "HIF'IL", "HITPA'EL", "NIF'AL"];
+
+const TENSE_OPTIONS: Array<{ id: string; label: string }> = [
+  { id: "present", label: "Present" },
+  { id: "past", label: "Past" },
+  { id: "future", label: "Future" },
+  { id: "imperative", label: "Imperative" },
+  { id: "passivePresent", label: "Passive present" },
+  { id: "passivePast", label: "Passive past" },
+  { id: "passiveFuture", label: "Passive future" },
+];
+
+const DEFAULT_TENSES = ["present", "past", "future", "imperative"];
+
 type SessionConfig = {
   listId: number | undefined;
+  binyan: string | undefined;
+  tenses: string[];
   count: number;
 };
 
@@ -53,12 +73,33 @@ type ExerciseResult = {
 
 function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) {
   const { isAuthenticated } = useAuth();
-  const [listId, setListId] = useState<number | undefined>(undefined);
+  // Source is encoded as: "all" | `binyan:${binyan}` | `list:${id}`
+  const [source, setSource] = useState("all");
+  const [tenses, setTenses] = useState<string[]>(DEFAULT_TENSES);
   const [count, setCount] = useState(10);
 
   const { data: lists } = useListPracticeLists({
     query: { queryKey: getListPracticeListsQueryKey(), enabled: isAuthenticated },
   });
+
+  const userLists = isAuthenticated && lists ? lists : [];
+
+  const toggleTense = (id: string) => {
+    setTenses((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id],
+    );
+  };
+
+  const handleStart = () => {
+    let listId: number | undefined;
+    let binyan: string | undefined;
+    if (source.startsWith("binyan:")) {
+      binyan = source.slice("binyan:".length);
+    } else if (source.startsWith("list:")) {
+      listId = Number(source.slice("list:".length));
+    }
+    onStart({ listId, binyan, tenses, count });
+  };
 
   return (
     <div className="max-w-md mx-auto mt-12 space-y-8">
@@ -72,28 +113,64 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
         </p>
       </div>
 
-      <div className="space-y-4 border rounded-xl p-5 bg-card">
-        {isAuthenticated && lists && lists.length > 0 && (
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Source</label>
-            <Select
-              value={listId === undefined ? "all" : String(listId)}
-              onValueChange={(v) => setListId(v === "all" ? undefined : Number(v))}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All verbs</SelectItem>
-                {lists.map((list) => (
-                  <SelectItem key={list.id} value={String(list.id)}>
-                    {list.name}
+      <div className="space-y-5 border rounded-xl p-5 bg-card">
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">Practice list</label>
+          <Select value={source} onValueChange={setSource}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All verbs</SelectItem>
+              <SelectGroup>
+                <SelectLabel>By binyan</SelectLabel>
+                {BINYAN_LISTS.map((b) => (
+                  <SelectItem key={b} value={`binyan:${b}`}>
+                    {b}
                   </SelectItem>
                 ))}
-              </SelectContent>
-            </Select>
+              </SelectGroup>
+              {userLists.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>My lists</SelectLabel>
+                  {userLists.map((list) => (
+                    <SelectItem key={list.id} value={`list:${list.id}`}>
+                      {list.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Tenses</label>
+          <div className="flex flex-wrap gap-2">
+            {TENSE_OPTIONS.map((t) => {
+              const active = tenses.includes(t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => toggleTense(t.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    "px-3 py-1.5 rounded-full text-sm border transition-colors",
+                    active
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-background text-muted-foreground border-input hover:bg-accent",
+                  )}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
-        )}
+          {tenses.length === 0 && (
+            <p className="text-xs text-destructive">Select at least one tense.</p>
+          )}
+        </div>
 
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Number of questions</label>
@@ -112,7 +189,12 @@ function SetupScreen({ onStart }: { onStart: (config: SessionConfig) => void }) 
         </div>
       </div>
 
-      <Button className="w-full gap-2" size="lg" onClick={() => onStart({ listId, count })}>
+      <Button
+        className="w-full gap-2"
+        size="lg"
+        disabled={tenses.length === 0}
+        onClick={handleStart}
+      >
         Start Practice
         <ChevronRight className="w-4 h-4" />
       </Button>
@@ -140,17 +222,18 @@ function ExerciseScreen({
     FillInBlankExercise[] | null
   >(null);
 
+  const params = {
+    listId: config.listId,
+    binyan: config.binyan,
+    count: config.count,
+    tenses: config.tenses.join(","),
+  };
+
   const { data: exercises, isLoading, isError } = useGetFillInBlankExercises(
-    { listId: config.listId, count: config.count },
+    params,
     {
       query: {
-        queryKey: [
-          ...getGetFillInBlankExercisesQueryKey({
-            listId: config.listId,
-            count: config.count,
-          }),
-          sessionNonce,
-        ],
+        queryKey: [...getGetFillInBlankExercisesQueryKey(params), sessionNonce],
         staleTime: Infinity,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
@@ -191,7 +274,8 @@ function ExerciseScreen({
     return (
       <div className="text-center py-24 space-y-4">
         <p className="text-muted-foreground">
-          No verbs available in this list.
+          No exercises match this list and tense selection. Try different
+          tenses or another list.
         </p>
         <Link href="/verbs">
           <Button variant="outline">Back to Verbs</Button>
@@ -448,7 +532,12 @@ type Stage = "setup" | "exercise" | "results";
 
 export function FillInBlank() {
   const [stage, setStage] = useState<Stage>("setup");
-  const [config, setConfig] = useState<SessionConfig>({ listId: undefined, count: 10 });
+  const [config, setConfig] = useState<SessionConfig>({
+    listId: undefined,
+    binyan: undefined,
+    tenses: DEFAULT_TENSES,
+    count: 10,
+  });
   const [results, setResults] = useState<ExerciseResult[]>([]);
   const [sessionKey, setSessionKey] = useState(0);
 

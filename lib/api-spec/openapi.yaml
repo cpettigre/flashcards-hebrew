@@ -369,6 +369,18 @@ paths:
           required: false
           schema:
             type: integer
+        - name: binyan
+          in: query
+          required: false
+          description: Restrict to a single binyan (used for the default per-binyan lists). Ignored when listId is provided.
+          schema:
+            type: string
+        - name: tenses
+          in: query
+          required: false
+          description: Comma-separated tense groups to practise (present, past, future, imperative, passivePresent, passivePast, passiveFuture). Defaults to all tenses when omitted.
+          schema:
+            type: string
         - name: count
           in: query
           required: false
