@@ -284,6 +284,26 @@ export const RemoveVerbFromPracticeListHeader = zod.object({
 });
 
 /**
+ * Returns a cached or freshly generated English translation of the stored sentence for the given verb+conjugation pair.
+ * @summary Get English translation of a fill-in-the-blank sentence
+ */
+export const GetFillInBlankTranslationQueryParams = zod.object({
+  verbId: zod.coerce.number(),
+  conjugationKey: zod.coerce.string(),
+});
+
+export const GetFillInBlankTranslationHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const GetFillInBlankTranslationResponse = zod.object({
+  translation: zod.string(),
+});
+
+/**
  * Returns a set of fill-in-the-blank exercises, optionally from a specific practice list. Sentences are AI-generated and cached.
  * @summary Get fill-in-the-blank exercises
  */
@@ -316,6 +336,8 @@ export const GetFillInBlankExercisesHeader = zod.object({
 export const GetFillInBlankExercisesResponseItem = zod.object({
   verbId: zod.number(),
   root: zod.string(),
+  infinitive: zod.string(),
+  infinitivePlain: zod.string(),
   binyan: zod.string(),
   conjugationKey: zod.string(),
   formLabel: zod.string(),

@@ -10,6 +10,7 @@ import {
   keysForTenses,
   generateSentence,
   generateSentenceFallback,
+  generateTranslation,
   pickRandomConjugationKey,
 } from "../lib/fillInBlank.js";
 
@@ -113,6 +114,8 @@ router.get("/fill-in-blank", async (req, res): Promise<void> => {
       exercises.push({
         verbId: row.verb.id,
         root: row.verb.root,
+        infinitive: row.verb.infinitive,
+        infinitivePlain: row.verb.infinitivePlain,
         binyan: row.verb.binyan,
         conjugationKey: row.conjugationKey,
         formLabel: FORM_LABELS[row.conjugationKey] ?? row.conjugationKey,
@@ -231,6 +234,8 @@ router.get("/fill-in-blank", async (req, res): Promise<void> => {
       return {
         verbId: verb.id,
         root: verb.root,
+        infinitive: verb.infinitive,
+        infinitivePlain: verb.infinitivePlain,
         binyan: verb.binyan,
         conjugationKey: key,
         formLabel: FORM_LABELS[key] ?? key,
@@ -241,6 +246,55 @@ router.get("/fill-in-blank", async (req, res): Promise<void> => {
   );
 
   res.json(exercises);
+});
+
+const TranslationQuerySchema = z.object({
+  verbId: z.coerce.number().int().positive(),
+  conjugationKey: z.string().trim().min(1),
+});
+
+router.get("/fill-in-blank/translation", async (req, res): Promise<void> => {
+  const parsed = TranslationQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { verbId, conjugationKey } = parsed.data;
+
+  const [row] = await db
+    .select()
+    .from(fillInBlankSentencesTable)
+    .where(
+      and(
+        eq(fillInBlankSentencesTable.verbId, verbId),
+        eq(fillInBlankSentencesTable.conjugationKey, conjugationKey),
+      ),
+    )
+    .limit(1);
+
+  if (!row) {
+    res.status(404).json({ error: "Sentence not found" });
+    return;
+  }
+
+  if (row.translation) {
+    res.json({ translation: row.translation });
+    return;
+  }
+
+  try {
+    const translation = await generateTranslation(row.sentence);
+    await db
+      .update(fillInBlankSentencesTable)
+      .set({ translation })
+      .where(eq(fillInBlankSentencesTable.id, row.id));
+    res.json({ translation });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Translation generation failed:", message);
+    res.status(500).json({ error: "Failed to generate translation" });
+  }
 });
 
 export default router;

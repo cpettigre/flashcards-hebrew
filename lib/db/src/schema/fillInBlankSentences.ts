@@ -6,6 +6,7 @@ export const fillInBlankSentencesTable = pgTable("fill_in_blank_sentences", {
   verbId: integer("verb_id").notNull().references(() => verbsTable.id, { onDelete: "cascade" }),
   conjugationKey: text("conjugation_key").notNull(),
   sentence: text("sentence").notNull(),
+  translation: text("translation"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [unique("uq_fill_in_blank_verb_conj").on(t.verbId, t.conjugationKey)]);
 

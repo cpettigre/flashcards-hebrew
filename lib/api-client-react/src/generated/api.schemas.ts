@@ -244,11 +244,17 @@ export type LogoutSuccess = typeof LogoutSuccessValue;
 export interface FillInBlankExercise {
   verbId: number;
   root: string;
+  infinitive: string;
+  infinitivePlain: string;
   binyan: string;
   conjugationKey: string;
   formLabel: string;
   sentence: string;
   answer: string;
+}
+
+export interface FillInBlankTranslation {
+  translation: string;
 }
 
 export interface ErrorEnvelope {
@@ -285,6 +291,11 @@ export const ListVerbsSortDir = {
   asc: "asc",
   desc: "desc",
 } as const;
+
+export type GetFillInBlankTranslationParams = {
+  verbId: number;
+  conjugationKey: string;
+};
 
 export type GetFillInBlankExercisesParams = {
   listId?: number;

@@ -140,6 +140,20 @@ Example: הוא _______ את הספר`;
   return normalised;
 }
 
+export async function generateTranslation(sentence: string): Promise<string> {
+  const withoutBlank = sentence.replace("_______", "___");
+  const response = await openai.chat.completions.create({
+    model: "gpt-5-mini",
+    max_completion_tokens: 128,
+    reasoning_effort: "minimal",
+    messages: [{
+      role: "user",
+      content: `Translate this Hebrew sentence into natural English. The ___ represents a missing verb — keep it as ___ in your translation. Return ONLY the English translation, nothing else.\n\nHebrew: ${withoutBlank}`,
+    }],
+  });
+  return response.choices[0]?.message?.content?.trim() ?? "";
+}
+
 export async function generateSentenceFallback(
   verb: Verb,
   answer: string,

@@ -26,7 +26,9 @@ import type {
   DeckInput,
   ErrorEnvelope,
   FillInBlankExercise,
+  FillInBlankTranslation,
   GetFillInBlankExercisesParams,
+  GetFillInBlankTranslationParams,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
   ListVerbsParams,
@@ -1135,6 +1137,116 @@ export const useRemoveVerbFromPracticeList = <
 > => {
   return useMutation(getRemoveVerbFromPracticeListMutationOptions(options));
 };
+
+/**
+ * Returns a cached or freshly generated English translation of the stored sentence for the given verb+conjugation pair.
+ * @summary Get English translation of a fill-in-the-blank sentence
+ */
+export const getGetFillInBlankTranslationUrl = (
+  params: GetFillInBlankTranslationParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/fill-in-blank/translation?${stringifiedParams}`
+    : `/api/fill-in-blank/translation`;
+};
+
+export const getFillInBlankTranslation = async (
+  params: GetFillInBlankTranslationParams,
+  options?: RequestInit,
+): Promise<FillInBlankTranslation> => {
+  return customFetch<FillInBlankTranslation>(
+    getGetFillInBlankTranslationUrl(params),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetFillInBlankTranslationQueryKey = (
+  params?: GetFillInBlankTranslationParams,
+) => {
+  return [
+    `/api/fill-in-blank/translation`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetFillInBlankTranslationQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFillInBlankTranslation>>,
+  TError = ErrorType<void>,
+>(
+  params: GetFillInBlankTranslationParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFillInBlankTranslation>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetFillInBlankTranslationQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFillInBlankTranslation>>
+  > = ({ signal }) =>
+    getFillInBlankTranslation(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFillInBlankTranslation>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFillInBlankTranslationQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFillInBlankTranslation>>
+>;
+export type GetFillInBlankTranslationQueryError = ErrorType<void>;
+
+/**
+ * @summary Get English translation of a fill-in-the-blank sentence
+ */
+
+export function useGetFillInBlankTranslation<
+  TData = Awaited<ReturnType<typeof getFillInBlankTranslation>>,
+  TError = ErrorType<void>,
+>(
+  params: GetFillInBlankTranslationParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFillInBlankTranslation>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFillInBlankTranslationQueryOptions(
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Returns a set of fill-in-the-blank exercises, optionally from a specific practice list. Sentences are AI-generated and cached.

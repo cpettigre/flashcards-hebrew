@@ -9,6 +9,8 @@
 export interface FillInBlankExercise {
   verbId: number;
   root: string;
+  infinitive: string;
+  infinitivePlain: string;
   binyan: string;
   conjugationKey: string;
   formLabel: string;

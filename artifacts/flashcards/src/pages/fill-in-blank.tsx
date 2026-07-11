@@ -8,10 +8,12 @@ import {
   ChevronRight,
   Loader2,
   PenLine,
+  Languages,
 } from "lucide-react";
 import {
   useGetFillInBlankExercises,
   getGetFillInBlankExercisesQueryKey,
+  useGetFillInBlankTranslation,
   useListPracticeLists,
   getListPracticeListsQueryKey,
   type FillInBlankExercise,
@@ -235,6 +237,7 @@ function ExerciseScreen({
   const [submitted, setSubmitted] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [results, setResults] = useState<ExerciseResult[]>([]);
+  const [showTranslation, setShowTranslation] = useState(false);
   // A per-session nonce so each new session fetches a fresh set of questions,
   // while keeping the current session's request cached and stable.
   const [sessionNonce] = useState(() => Date.now());
@@ -329,8 +332,15 @@ function ExerciseScreen({
       setCurrentIndex((i) => i + 1);
       setInput("");
       setSubmitted(false);
+      setShowTranslation(false);
     }
   };
+
+  const { data: translationData, isLoading: isTranslationLoading } =
+    useGetFillInBlankTranslation(
+      { verbId: exercise.verbId, conjugationKey: exercise.conjugationKey },
+      { query: { enabled: showTranslation, staleTime: Infinity } },
+    );
 
   const parts = exercise.sentence.split("_______");
   const before = parts[0] ?? "";
@@ -355,16 +365,28 @@ function ExerciseScreen({
       </div>
 
       <div className="border rounded-xl p-6 space-y-5 bg-card">
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-xs text-muted-foreground font-mono" dir="rtl">
-            {exercise.root}
-          </span>
-          <span
-            className={`text-xs px-2 py-0.5 rounded-full border font-medium ${BINYAN_COLORS[exercise.binyan] ?? "bg-secondary"}`}
-          >
-            {exercise.binyan}
-          </span>
-          <span className="text-xs text-muted-foreground">{exercise.formLabel}</span>
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="flex items-baseline gap-3" dir="rtl">
+              <span className="text-2xl font-bold tracking-wide" dir="rtl">
+                {exercise.root}
+              </span>
+              <span className="text-base text-muted-foreground font-serif" dir="rtl">
+                {exercise.infinitive}
+              </span>
+            </div>
+            <span className="text-xs text-muted-foreground ltr shrink-0 self-center" dir="ltr">
+              {exercise.infinitivePlain}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2 items-center">
+            <span
+              className={`text-xs px-2 py-0.5 rounded-full border font-medium ${BINYAN_COLORS[exercise.binyan] ?? "bg-secondary"}`}
+            >
+              {exercise.binyan}
+            </span>
+            <span className="text-xs text-muted-foreground">{exercise.formLabel}</span>
+          </div>
         </div>
 
         <div
@@ -394,6 +416,29 @@ function ExerciseScreen({
             <span className="font-mono text-destructive">{input.trim()}</span>
           </div>
         )}
+
+        <div className="border-t pt-3">
+          {!showTranslation ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground gap-1.5 h-7 px-2"
+              onClick={() => setShowTranslation(true)}
+            >
+              <Languages className="w-3.5 h-3.5" />
+              Show translation
+            </Button>
+          ) : isTranslationLoading ? (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground py-0.5 px-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              Translating…
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground italic px-2" dir="ltr">
+              {translationData?.translation ?? "Translation unavailable"}
+            </p>
+          )}
+        </div>
       </div>
 
       {!submitted ? (
