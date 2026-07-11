@@ -273,6 +273,17 @@ function ExerciseScreen({
     }
   }, [exercises, frozenExercises]);
 
+  const currentExercise = frozenExercises?.[currentIndex];
+
+  const { data: translationData, isLoading: isTranslationLoading } =
+    useGetFillInBlankTranslation(
+      {
+        verbId: currentExercise?.verbId ?? 0,
+        conjugationKey: currentExercise?.conjugationKey ?? "",
+      },
+      { query: { enabled: showTranslation && !!currentExercise, staleTime: Infinity } },
+    );
+
   // Until the session's exercises are frozen, reflect the fetch state.
   if (!frozenExercises) {
     if (isError) {
@@ -335,12 +346,6 @@ function ExerciseScreen({
       setShowTranslation(false);
     }
   };
-
-  const { data: translationData, isLoading: isTranslationLoading } =
-    useGetFillInBlankTranslation(
-      { verbId: exercise.verbId, conjugationKey: exercise.conjugationKey },
-      { query: { enabled: showTranslation, staleTime: Infinity } },
-    );
 
   const parts = exercise.sentence.split("_______");
   const before = parts[0] ?? "";

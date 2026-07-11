@@ -1,1 +1,2 @@
 - [gpt-5 reasoning empty content](gpt5-reasoning-empty-content.md) — gpt-5.x can return empty completions; set `reasoning_effort: "minimal"` + modest tokens for fast, reliable short output.
+- [React hooks after early returns](hooks-after-early-returns.md) — hooks added below conditional early-returns cause "more hooks than previous render"; always place all hooks before the first return.
