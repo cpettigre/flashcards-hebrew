@@ -370,27 +370,27 @@ function ExerciseScreen({
       </div>
 
       <div className="border rounded-xl p-6 space-y-5 bg-card">
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3">
-            <div className="flex items-baseline gap-3" dir="rtl">
-              <span className="text-2xl font-bold tracking-wide" dir="rtl">
-                {exercise.root}
-              </span>
-              <span className="text-base text-muted-foreground font-serif" dir="rtl">
-                {exercise.infinitive}
-              </span>
-            </div>
-            <span className="text-xs text-muted-foreground ltr shrink-0 self-center" dir="ltr">
-              {exercise.infinitivePlain}
+            <span className="text-lg font-semibold font-serif" dir="rtl">
+              {exercise.infinitive}
+            </span>
+            <span className="text-lg font-semibold text-foreground shrink-0" dir="ltr">
+              {exercise.formLabel}
             </span>
           </div>
           <div className="flex flex-wrap gap-2 items-center">
+            <span className="text-xs text-muted-foreground font-mono" dir="rtl">
+              {exercise.root}
+            </span>
             <span
               className={`text-xs px-2 py-0.5 rounded-full border font-medium ${BINYAN_COLORS[exercise.binyan] ?? "bg-secondary"}`}
             >
               {exercise.binyan}
             </span>
-            <span className="text-xs text-muted-foreground">{exercise.formLabel}</span>
+            <span className="text-xs text-muted-foreground" dir="ltr">
+              {exercise.infinitivePlain}
+            </span>
           </div>
         </div>
 
