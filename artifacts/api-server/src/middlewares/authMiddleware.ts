@@ -1,6 +1,7 @@
 import * as oidc from "openid-client";
 import { type Request, type Response, type NextFunction } from "express";
 import type { AuthUser } from "@workspace/api-zod";
+import { db, usersTable } from "@workspace/db";
 import {
   clearSession,
   getOidcConfig,
@@ -9,6 +10,22 @@ import {
   updateSession,
   type SessionData,
 } from "../lib/auth";
+
+const DEV_USER = {
+  id: "local-dev-user",
+  email: "dev@localhost",
+  firstName: "Local",
+  lastName: "Dev",
+  profileImageUrl: null,
+};
+
+let devUserSeeded = false;
+
+async function ensureDevUser() {
+  if (devUserSeeded) return;
+  await db.insert(usersTable).values(DEV_USER).onConflictDoNothing();
+  devUserSeeded = true;
+}
 
 declare global {
   namespace Express {
@@ -61,6 +78,15 @@ export async function authMiddleware(
   req.isAuthenticated = function (this: Request) {
     return this.user != null;
   } as Request["isAuthenticated"];
+
+  
+
+  if (process.env.DEV_BYPASS_AUTH === "true" && !process.env.REPL_ID) {
+    await ensureDevUser();
+    req.user = DEV_USER;
+    next();
+    return;
+  }
 
   const sid = getSessionId(req);
   if (!sid) {
