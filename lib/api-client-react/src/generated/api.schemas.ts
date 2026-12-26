@@ -241,22 +241,6 @@ export const LogoutSuccessValue = {
 } as const;
 export type LogoutSuccess = typeof LogoutSuccessValue;
 
-export interface FillInBlankExercise {
-  verbId: number;
-  root: string;
-  infinitive: string;
-  infinitivePlain: string;
-  binyan: string;
-  conjugationKey: string;
-  formLabel: string;
-  sentence: string;
-  answer: string;
-}
-
-export interface FillInBlankTranslation {
-  translation: string;
-}
-
 export interface ErrorEnvelope {
   error: string;
 }
@@ -291,24 +275,6 @@ export const ListVerbsSortDir = {
   asc: "asc",
   desc: "desc",
 } as const;
-
-export type GetFillInBlankTranslationParams = {
-  verbId: number;
-  conjugationKey: string;
-};
-
-export type GetFillInBlankExercisesParams = {
-  listId?: number;
-  /**
-   * Restrict to a single binyan (used for the default per-binyan lists). Ignored when listId is provided.
-   */
-  binyan?: string;
-  /**
-   * Comma-separated tense groups to practise (present, past, future, imperative, passivePresent, passivePast, passiveFuture). Defaults to all tenses when omitted.
-   */
-  tenses?: string;
-  count?: number;
-};
 
 export type BeginBrowserLoginParams = {
   /**

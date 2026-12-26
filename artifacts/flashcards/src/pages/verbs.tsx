@@ -13,9 +13,7 @@ import {
   ChevronUp,
   ChevronDown,
   ChevronsUpDown,
-  PenLine,
 } from "lucide-react";
-import { Link } from "wouter";
 
 import { useToast } from "@/hooks/use-toast";
 
@@ -109,7 +107,10 @@ function VerbListMemberships({ verbId, dialogOpen }: { verbId: number; dialogOpe
   const listVerbQueries = useQueries({
     queries: (lists ?? []).map((list) =>
       getListPracticeListVerbsQueryOptions(list.id, {
-        query: { enabled: isAuthenticated && dialogOpen },
+        query: {
+          queryKey: getListPracticeListVerbsQueryKey(list.id),
+          enabled: isAuthenticated && dialogOpen,
+        },
       }),
     ),
   });
@@ -304,7 +305,10 @@ function AddToListButton({ verbId, verb, compact = false }: { verbId: number; ve
   const listVerbQueries = useQueries({
     queries: (lists ?? []).map((list) =>
       getListPracticeListVerbsQueryOptions(list.id, {
-        query: { enabled: open && isAuthenticated },
+        query: {
+          queryKey: getListPracticeListVerbsQueryKey(list.id),
+          enabled: open && isAuthenticated,
+        },
       }),
     ),
   });
@@ -915,12 +919,6 @@ export function Verbs() {
               <BookMarked className="w-3.5 h-3.5" />
               My Lists
             </Button>
-            <Link href="/verbs/fill-in">
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <PenLine className="w-3.5 h-3.5" />
-                Fill in the Blank
-              </Button>
-            </Link>
           </div>
         </div>
 

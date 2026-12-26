@@ -355,81 +355,6 @@ paths:
         "404":
           description: Not found
 
-  /fill-in-blank/translation:
-    get:
-      operationId: getFillInBlankTranslation
-      tags: [verbs]
-      summary: Get English translation of a fill-in-the-blank sentence
-      description: Returns a cached or freshly generated English translation of the stored sentence for the given verb+conjugation pair.
-      parameters:
-        - $ref: '#/components/parameters/AuthorizationSessionHeader'
-        - $ref: '#/components/parameters/SessionCookie'
-        - name: verbId
-          in: query
-          required: true
-          schema:
-            type: integer
-        - name: conjugationKey
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Translation result
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FillInBlankTranslation"
-        "404":
-          description: Sentence not found
-
-  /fill-in-blank:
-    get:
-      operationId: getFillInBlankExercises
-      tags: [verbs]
-      summary: Get fill-in-the-blank exercises
-      description: Returns a set of fill-in-the-blank exercises, optionally from a specific practice list. Sentences are AI-generated and cached.
-      parameters:
-        - $ref: '#/components/parameters/AuthorizationSessionHeader'
-        - $ref: '#/components/parameters/SessionCookie'
-        - name: listId
-          in: query
-          required: false
-          schema:
-            type: integer
-        - name: binyan
-          in: query
-          required: false
-          description: Restrict to a single binyan (used for the default per-binyan lists). Ignored when listId is provided.
-          schema:
-            type: string
-        - name: tenses
-          in: query
-          required: false
-          description: Comma-separated tense groups to practise (present, past, future, imperative, passivePresent, passivePast, passiveFuture). Defaults to all tenses when omitted.
-          schema:
-            type: string
-        - name: count
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 10
-      responses:
-        "200":
-          description: List of fill-in-the-blank exercises
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/FillInBlankExercise"
-        "400":
-          description: Invalid input
-        "404":
-          description: Practice list not found
-
   /auth/user:
     get:
       tags: [Auth]
@@ -878,36 +803,6 @@ components:
         success:
           type: boolean
           const: true
-    FillInBlankExercise:
-      type: object
-      required: [verbId, root, binyan, conjugationKey, formLabel, sentence, answer, infinitive, infinitivePlain]
-      properties:
-        verbId:
-          type: integer
-        root:
-          type: string
-        infinitive:
-          type: string
-        infinitivePlain:
-          type: string
-        binyan:
-          type: string
-        conjugationKey:
-          type: string
-        formLabel:
-          type: string
-        sentence:
-          type: string
-        answer:
-          type: string
-
-    FillInBlankTranslation:
-      type: object
-      required: [translation]
-      properties:
-        translation:
-          type: string
-
     ErrorEnvelope:
       type: object
       required: [error]

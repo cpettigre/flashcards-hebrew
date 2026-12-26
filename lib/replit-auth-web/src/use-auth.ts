@@ -18,7 +18,10 @@ let globalFetchPromise: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
 // Stable snapshot object — only mutated when state actually changes.
-const snapshot = { user: globalUser, isLoading: globalIsLoading };
+const snapshot: { user: AuthUser | null; isLoading: boolean } = {
+  user: globalUser,
+  isLoading: globalIsLoading,
+};
 
 function updateSnapshot() {
   snapshot.user = globalUser;

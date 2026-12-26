@@ -2,7 +2,6 @@ import { db, decksTable, cardsTable } from "@workspace/db";
 import { count } from "drizzle-orm";
 import { logger } from "./lib/logger";
 import { seedVerbsIfEmpty } from "./seed-verbs.js";
-import { seedFillInBlankDefaults } from "./seed-fill-in-blank.js";
 
 const hebrewDeck = {
   name: "Hebrew Essentials",
@@ -46,11 +45,4 @@ export async function seedIfEmpty(): Promise<void> {
 
   await seedVerbsIfEmpty();
   logger.info("Seed finished");
-
-  // Populate default fill-in-the-blank sentences in the background so the
-  // server is available immediately and logged-out users can be served from
-  // the DB. Fire-and-forget: it may take a couple of minutes on first run.
-  void seedFillInBlankDefaults().catch((err) => {
-    logger.error({ err }, "Fill-in-blank seeding failed");
-  });
 }
