@@ -70,10 +70,6 @@ export function Layout({ children }: LayoutProps) {
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-12">
         {children}
       </main>
-      
-      <footer className="py-8 text-center text-sm text-muted-foreground">
-        <p>Quiet focus.</p>
-      </footer>
     </div>
   );
 }
